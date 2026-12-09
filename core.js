@@ -47,7 +47,8 @@ function refract(x, y, r, k) {
 const ART = {};
 const ART_NAMES = ['bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
   'gem0', 'gem1', 'gem2', 'gem3', 'gem4', 'fx_spark', 'fx_slash', 'fx_smoke', 'fx_fire', 'fx_ice', 'fx_orb', 'fx_bolt', 'fx_ring', 'fx_steam',
-  'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3'];
+  'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3', 'dm0', 'dm1', 'dm2',
+  ...['brute', 'mage', 'skel', 'slime'].flatMap(k => [`en_${k}_hit`, `en_${k}_dead`])];
 ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = `art/${n}.webp`; });
 // 그림 한 장을 (x,y) 가운데에 긴 변 size로 그림. 없으면 false → 부른 쪽이 도형으로 대신 그림
 function spr(n, x, y, size, rot, white) {

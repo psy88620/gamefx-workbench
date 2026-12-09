@@ -2,7 +2,7 @@
 (() => {
 const WW = 1600, WH = 900;
 const pl = { x: 800, y: 450, hp: 100, inv: 0, fl: 0, dash: null, cd: 0, ghosts: [], shotT: 0, vx: 0, vy: 0 };
-let poofs = [], en = [], shots = [], eb = [], warns = [], gems = [], parts = [], nums = [], arcs = [], words = [];
+let bodies = [], poofs = [], en = [], shots = [], eb = [], warns = [], gems = [], parts = [], nums = [], arcs = [], words = [];
 let time = 0, trauma = 0, spawnAcc = 0, xp = 0, lvl = 1, xpShow = 0, lvlFlash = 0, grazeN = 0, checks = 0, beatT = 0;
 const dir = { t: 0, ph: 'build', hist: [] };
 const NEED = () => 8 + lvl * 3;
@@ -38,7 +38,7 @@ function hurt(dmg, fromX, fromY) {
   if (pl.hp <= 0) { pl.hp = 100; burst(pl.x, pl.y, 30, '#ffffff', 500); en = en.filter(e => Math.hypot(e.x - pl.x, e.y - pl.y) > 260); say('다시 시작', pl.x, pl.y - 40, '#fff'); }
 }
 function kill(e) {
-  e.dead = true; poofs.push({ x: e.x, y: e.y, t: 0 }); burst(e.x, e.y, 12, e.kind === 'shooter' ? '#b48cff' : '#ff6b7d', 300);
+  e.dead = true; poofs.push({ x: e.x, y: e.y, t: 0 }); if (ART[e.look + '_dead']) bodies.push({ x: e.x, y: e.y, look: e.look, flip: e.vx < 0, t: 0 }); burst(e.x, e.y, 12, e.kind === 'shooter' ? '#b48cff' : '#ff6b7d', 300);
   gems.push({ x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0 }); trauma = Math.min(1, trauma + 0.06);
 }
 
@@ -63,7 +63,7 @@ function step(dt) {
     const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1;
     const want = e.kind === 'shooter' ? (d > 240 ? 1 : d < 180 ? -1 : 0) : 1, sp = e.kind === 'shooter' ? 60 : 78;
     e.vx += (dx / d * sp * want - e.vx) * Math.min(1, 6 * dt); e.vy += (dy / d * sp * want - e.vy) * Math.min(1, 6 * dt);
-    e.fl -= dt;
+    e.fl -= dt; e.hit = (e.hit || 0) - dt;
     if (e.kind === 'shooter' && (e.cd -= dt) <= 0) { e.cd = 2.4; eb.push({ x: e.x, y: e.y, vx: dx / d * 150, vy: dy / d * 150, t: 0, gz: false }); }
     if (d < 24) hurt(9, e.x, e.y);
     if (d < nd) { nd = d; near = e; }
@@ -89,7 +89,7 @@ function step(dt) {
     s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
     const e = en.find(e => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < 15);
     if (e) {
-      const dmg = Math.round(rnd(9, 14)); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
+      const dmg = Math.round(rnd(9, 14)); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.hit = 0.16; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
       if (val('dmgnum')) { if (val('dmgmerge') && e.num && e.num.t < 0.45) { e.num.n += dmg; e.num.t = 0; } else { e.num = { x: e.x, y: e.y - 16, n: dmg, t: 0 }; nums.push(e.num); } }
       burst(s.x, s.y, 3, '#fff6c2', 200); if (e.hp <= 0) kill(e); return false;
     }
@@ -124,7 +124,7 @@ function step(dt) {
   parts = parts.filter(p => (p.t += dt) < p.life); parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; });
   nums = nums.filter(n => (n.t += dt) < 0.8); nums.forEach(n => n.y -= 30 * dt);
   arcs = arcs.filter(a => (a.t += dt) < 0.8);
-  poofs = poofs.filter(p => (p.t += dt) < 0.4);
+  poofs = poofs.filter(p => (p.t += dt) < 0.4); bodies = bodies.filter(b => (b.t += dt) < 1.6).slice(-40);
   words = words.filter(w => (w.t += dt) < 0.9);
   cam.x = Math.max(0, Math.min(WW - VW, pl.x - VW / 2)); cam.y = Math.max(0, Math.min(WH - VH, pl.y - VH / 2));
 }
@@ -139,8 +139,10 @@ function draw() {
   if (val('spatialhash')) { const C = 48, seen = new Set(); ctx.fillStyle = 'rgba(107,130,255,.16)'; en.forEach(e => { const k = Math.floor(e.x / C) + ',' + Math.floor(e.y / C); if (!seen.has(k)) { seen.add(k); ctx.fillRect(Math.floor(e.x / C) * C, Math.floor(e.y / C) * C, C - 1, C - 1); } }); }
   warns.forEach(w => { const u = w.t / 0.75; glow('fx_ring', w.x, w.y, 70 - 26 * u, 0.25 + 0.5 * u); ctx.strokeStyle = `rgba(255,59,92,${0.4 + 0.6 * u})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(w.x, w.y, 20, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,59,92,.25)'; circ(w.x, w.y, 20 * u); });
   gems.forEach(g => { if (spr('it_xp', g.x, g.y + Math.sin(time * 6 + g.x) * 2, 15)) return; ctx.fillStyle = '#5dffa8'; ctx.beginPath(); ctx.moveTo(g.x, g.y - 6); ctx.lineTo(g.x + 5, g.y); ctx.lineTo(g.x, g.y + 6); ctx.lineTo(g.x - 5, g.y); ctx.fill(); });
+  // 쓰러진 몸: 1초 머물다 0.6초 동안 사라짐
+  bodies.forEach(b => { ctx.save(); ctx.globalAlpha = Math.min(1, (1.6 - b.t) / 0.6); ctx.translate(b.x, b.y); if (b.flip) ctx.scale(-1, 1); spr(b.look + '_dead', 0, -2, b.look === 'en_slime' ? 40 : 50); ctx.restore(); });
   en.forEach(e => { const s = e.kind === 'shooter'; ctx.fillStyle = 'rgba(0,0,20,.35)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 10, 12, 4, 0, 0, 7); ctx.fill();
-    if (ART[e.look]) { ctx.save(); ctx.translate(e.x, e.y); if (e.vx < 0) ctx.scale(-1, 1); const b = 1 + 0.06 * Math.sin(time * 12 + e.x); ctx.scale(1 / b, b); spr(e.look, 0, -8, e.look === 'en_slime' ? 34 : 46, 0, e.fl > 0); ctx.restore(); return; }
+    if (ART[e.look]) { ctx.save(); ctx.translate(e.x, e.y); if (e.vx < 0) ctx.scale(-1, 1); const b = 1 + 0.06 * Math.sin(time * 12 + e.x); ctx.scale(1 / b, b); spr(e.hit > 0 && ART[e.look + '_hit'] ? e.look + '_hit' : e.look, 0, -8, e.look === 'en_slime' ? 34 : 46, 0, e.fl > 0); ctx.restore(); return; }
     ctx.fillStyle = e.fl > 0 ? '#fff' : s ? '#9a6bff' : '#ff5a6e'; circ(e.x, e.y, s ? 10 : 12); ctx.fillStyle = '#11163a'; ctx.fillRect(e.x - 5, e.y - 3, 3, 4); ctx.fillRect(e.x + 2, e.y - 3, 3, 4); });
   eb.forEach(b => { if (glow('fx_orb', b.x - b.vx * 0.04, b.y - b.vy * 0.04, 34, 1, Math.atan2(b.vy, b.vx))) return; ctx.fillStyle = '#d9b8ff'; circ(b.x, b.y, 5); ctx.fillStyle = '#fff'; circ(b.x, b.y, 2); });
   ctx.strokeStyle = '#fff6c2'; ctx.lineWidth = 3; ctx.lineCap = 'round'; shots.forEach(s => { if (glow('fx_bolt', s.x - s.vx * 0.02, s.y - s.vy * 0.02, 38, 1, Math.atan2(s.vy, s.vx))) return; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.02, s.y - s.vy * 0.02); ctx.stroke(); });

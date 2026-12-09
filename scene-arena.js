@@ -41,6 +41,7 @@ function hit() {
   if (val('knock')) D.v = on.knock * 14 * (crit ? 1.4 : 1);
   if (val('recoil')) K.rv = -on.recoil * 12;
   if (val('flash')) D.flash = on.flash / 1000;
+  D.hitT = 0.24; D.heavy = crit;
   if (val('squash')) { D.sx = 1 + 0.3 * on.squash / 100; D.sy = 1 - 0.25 * on.squash / 100; }
   if (val('spark')) for (let i = 0; i < on.spark; i++) { const a = (Math.random() - 0.5) * 1.6, sp = rnd(400, 1000); P.push({ x: hx, y: hy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.2, 0.32), t: 0 }); }
   if (val('wave')) rings.push({ x: hx, y: hy, max: on.wave * (crit ? 1.3 : 1), t: 0, c: '255,255,255' });
@@ -130,7 +131,7 @@ function step(dt) {
     trauma = Math.min(1, trauma + 0.15); dust(wallX(), 280 + D.ay, 8, -1); tone(90, 40, 0.15, 0.5);
   }
   if (D.ay < 0 || D.avy < 0) { D.avy += 1400 * (val('juggle') ? 0.45 : 1) * g; D.ay += D.avy * g; if (D.ay >= 0) { D.ay = 0; D.avy = 0; dust(DX + D.x, GY, 6); D.sx = 1.25; } }
-  D.flash -= dt;
+  D.flash -= dt; D.hitT = (D.hitT || 0) - dt;
   D.svx += ((1 - D.sx) * 300 - D.svx * 14) * g; D.sx += D.svx * g; D.sy = 1 / Math.max(0.5, D.sx);
   if (D.ggT > 0) D.ggT -= g; else D.gg = Math.max(0, D.gg - 60 * g);
   if (D.groggy > 0) D.groggy -= g;
@@ -272,12 +273,18 @@ function sword(x, y, a, L, c) {
     ctx.restore(); return;
   }
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(10, -4); ctx.lineTo(L - 10, -4); ctx.lineTo(L, 0); ctx.lineTo(L - 10, 4); ctx.lineTo(10, 4); ctx.fill(); ctx.fillStyle = '#ffe14d'; ctx.fillRect(4, -10, 6, 20); ctx.fillStyle = '#7a4a1a'; ctx.fillRect(-8, -3, 12, 6); ctx.restore(); }
+// 허수아비 피격·사망 자세(dm0 맞음, dm1 크게 맞음, dm2 부서짐): [기둥 밑 x, 높이, 너비], 서 있는 허수아비와 같은 배율
+const DPOSE = [[76.9, 369, 275], [62.6, 389, 279], [213.5, 114, 320]];
 function drawDummy() {
   const jit = freeze > 0 && val('hitjit') ? (Math.random() - 0.5) * 2 * on.hitjit : 0;
   const white = D.flash > 0, a = D.dead ? Math.max(0, 1 - (D.dead - 0.8) / 0.6) : 1, C = n => white ? '#ffffff' : n;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(DX + D.x + jit, GY + D.ay); ctx.rotate(D.tilt); ctx.scale(D.sx * Z, D.sy * Z);
+  const dp = D.dead ? (D.dead < 0.12 ? 1 : 2) : D.hitT > 0 ? (D.heavy ? 1 : 0) : -1, dim = dp >= 0 && ART['dm' + dp];
+  // 자세 그림이 이미 기울어 있으니 회전·찌그러짐은 조금만
+  const tl = !dim ? D.tilt : dp === 2 ? 0 : D.tilt * 0.3, ss = v => dim ? 1 + (v - 1) * 0.3 : v;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(DX + D.x + jit, GY + D.ay); ctx.rotate(tl); ctx.scale(ss(D.sx) * Z, ss(D.sy) * Z);
   ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(0, 2, 28, 6, 0, 0, 7); ctx.fill();
-  if (ART.dummy) { const k = 150 / 380; ctx.drawImage(white ? whiteOf(ART.dummy) : ART.dummy, -104 * k, -150, 218 * k, 150); }
+  if (dim) { const k = 150 / 380, [ax, h, w] = DPOSE[dp]; ctx.drawImage(white ? whiteOf(dim) : dim, -ax * k, -h * k, w * k, h * k); }
+  else if (ART.dummy) { const k = 150 / 380; ctx.drawImage(white ? whiteOf(ART.dummy) : ART.dummy, -104 * k, -150, 218 * k, 150); }
   else {
   ctx.fillStyle = C('#8a5a2b'); ctx.fillRect(-4, -40, 8, 40); ctx.fillRect(-40, -84, 80, 7);
   ctx.fillStyle = C('#f2c14e'); ctx.beginPath(); ctx.ellipse(0, -66, 26, 32, 0, 0, 7); ctx.fill();
