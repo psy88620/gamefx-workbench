@@ -11,3 +11,5 @@
 - `scene-*.js` 장면별 무대, `ui.js` 메뉴·지시문, `assets.js` 에셋 받기
 - `art/` 그림(Higgsfield로 생성). 이펙트(`fx_`)는 검은 배경이라 더하기 합성으로 씀
 - `node check.js` 데이터 검사
+
+작업을 이어받을 때는 [handoff.md](handoff.md)를 먼저 읽으세요.
