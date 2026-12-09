@@ -1,0 +1,124 @@
+/* 게임 연출 작업대 · 공통: 상태, 캔버스, 소리, 그리기 도우미, 장면 등록
+   파일 순서: data.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
+const isRange = id => LIVE[id] && LIVE[id][3] !== 'on';
+const byId = Object.fromEntries(FX.map(f => [f.id, f]));
+const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550 };
+
+// ── 상태(브라우저에 기억) ──
+let on = { ...BASE }, engine = 'unity', calm = matchMedia('(prefers-reduced-motion: reduce)').matches, scene = 'arena', auto = true;
+try {
+  const s = JSON.parse(localStorage.getItem('gamefx.v1') || 'null');
+  if (s) {
+    on = Object.fromEntries(Object.entries(s.on || {}).filter(([k]) => byId[k]).map(([k, v]) => [k, isRange(k) ? Math.min(LIVE[k][1], Math.max(LIVE[k][0], Number.isFinite(+v) ? +v : LIVE[k][2])) : 1]));
+    engine = s.engine || engine; calm = !!s.calm; scene = SCENES.some(x => x[0] === s.scene) ? s.scene : scene;
+  }
+} catch (e) { }
+const save = () => { try { localStorage.setItem('gamefx.v1', JSON.stringify({ on, engine, calm, scene })); } catch (e) { } };
+const val = id => on[id] == null ? 0 : (isRange(id) ? on[id] : 1);
+const calmK = () => calm ? 0.3 : 1;
+
+// ── 캔버스: 논리 좌표 800×450 ──
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), fig = document.getElementById('fig'), VW = 800, VH = 450;
+let sc = 1, dpr = 1;
+const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); sc = fig.clientWidth / VW; cv.width = Math.round(fig.clientWidth * dpr); cv.height = Math.round(fig.clientHeight * dpr); };
+const fitObserver = new ResizeObserver(fit); fitObserver.observe(fig);
+const base = () => ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+const noise = (t, s) => Math.sin(t * 31 + s) * 0.6 + Math.sin(t * 57 + s * 3) * 0.4;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ease3 = x => 1 - (1 - x) ** 3;
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function coin(x, y, s) { if (spr('it_coin', x, y, 17 * s)) return; ctx.fillStyle = '#c99a00'; circ(x, y + 1.5, 7 * s); ctx.fillStyle = '#ffe14d'; circ(x, y, 7 * s); ctx.fillStyle = '#fff7c4'; ctx.fillRect(x - 2 * s, y - 4 * s, 2 * s, 5 * s); }
+// 게임 글자: 진한 테두리 + 채움
+function gtext(str, x, y, size, fill, align) {
+  ctx.textAlign = align || 'center'; ctx.lineJoin = 'round'; ctx.font = `${Math.round(size)}px 'Black Han Sans',sans-serif`;
+  ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = '#11163a'; ctx.strokeText(str, x, y); ctx.fillStyle = fill; ctx.fillText(str, x, y);
+}
+// 링 모양 굴절(충격 굴절): 고리 영역만 살짝 확대해 다시 그림. x, y, r은 논리 좌표
+function refract(x, y, r, k) {
+  const d = dpr * sc, cx = x * d, cy = y * d, cw = cv.width, ch = cv.height;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath(); ctx.arc(cx, cy, (r + 14) * d, 0, 7); ctx.arc(cx, cy, Math.max(0, r - 14) * d, 0, 7, true); ctx.clip();
+  ctx.drawImage(cv, cx - cx * k, cy - cy * k, cw * k, ch * k);
+  ctx.restore();
+}
+
+// ── 그림(Higgsfield로 만든 배경·캐릭터). 불러오기 전에는 도형으로 그림 ──
+const ART = {};
+const ART_NAMES = ['bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
+  'gem0', 'gem1', 'gem2', 'gem3', 'gem4', 'fx_spark', 'fx_slash', 'fx_smoke', 'fx_fire', 'fx_ice', 'fx_orb', 'fx_bolt', 'fx_ring', 'fx_steam',
+  'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3'];
+ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = `art/${n}.webp`; });
+// 그림 한 장을 (x,y) 가운데에 긴 변 size로 그림. 없으면 false → 부른 쪽이 도형으로 대신 그림
+function spr(n, x, y, size, rot, white) {
+  const im = ART[n]; if (!im) return false;
+  const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
+  if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(white ? whiteOf(im) : im, -w / 2, -h / 2, w, h); ctx.restore(); }
+  else ctx.drawImage(white ? whiteOf(im) : im, x - w / 2, y - h / 2, w, h);
+  return true;
+}
+// 빛 이펙트(검은 바탕 그림)는 더하기 합성으로
+function glow(n, x, y, size, alpha, rot) {
+  if (!ART[n]) return false;
+  const op = ctx.globalCompositeOperation, a = ctx.globalAlpha;
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * Math.max(0, Math.min(1, alpha));
+  spr(n, x, y, size, rot); ctx.globalCompositeOperation = op; ctx.globalAlpha = a; return true;
+}
+// 피격 번쩍임용 흰 실루엣(한 번 만들어 둠)
+function whiteOf(im) {
+  if (im._white) return im._white;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height;
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  return (im._white = c);
+}
+
+// ── 소리(Web Audio 합성) ──
+let ac = null, drone = null, noiseBuf = null, verb = null, muted = true;
+function audioOn() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.12, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  drone = ac.createGain(); drone.gain.value = 0.05; drone.connect(ac.destination);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(drone);
+  [110, 110.7, 165].forEach(fq => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; o.connect(lp); o.start(); });
+  // 공간 잔향: 감쇠하는 잡음으로 만든 임펄스
+  const len = ac.sampleRate * 1.6, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < len; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+  verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.55; verb.connect(vg); vg.connect(ac.destination);
+}
+const live = () => ac && ac.state === 'running';
+function env(node, peak, dur) {
+  const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  node.connect(g); g.connect(ac.destination); if (val('reverb')) g.connect(verb); return g;
+}
+function tone(f0, f1, dur, vol, type) {
+  if (!live()) return; const o = ac.createOscillator(), t = ac.currentTime;
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  env(o, vol, dur); o.start(); o.stop(t + dur + 0.02);
+}
+function hiss(freq, dur, vol, detune) {
+  if (!live()) return; const n = ac.createBufferSource(), bp = ac.createBiquadFilter();
+  n.buffer = noiseBuf; n.detune.value = detune || 0; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.8; n.connect(bp); env(bp, vol, dur); n.start();
+}
+function sfxHit(combo, crit) {
+  if (!live()) return;
+  const cents = val('combopitch') ? Math.min(12, combo) * 100 : 0;
+  if (val('sfxhit')) { const v = on.sfxhit / 100 * 0.6; hiss(crit ? 3200 : 2200, 0.12, v, cents); const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.07); o.detune.value = cents; env(o, v * 0.5, 0.08); o.start(); o.stop(t + 0.1); }
+  if (val('sfxbass')) tone(120, 42, 0.22, on.sfxbass / 100 * 0.9);
+  if (val('duck')) { const t = ac.currentTime; drone.gain.cancelScheduledValues(t); drone.gain.setValueAtTime(0.012, t); drone.gain.linearRampToValueAtTime(0.05, t + 0.35); }
+}
+const sfxCoin = i => { const f = 1320 * (val('combopitch') ? 1 + (i % 6) * 0.06 : 1); tone(f, f, 0.08, 0.06, 'square'); };
+
+// 전투 강도 음악: 강도 0~1에 따라 박자마다 킥·하이햇·베이스 층을 더함
+let beatT = 0, beatN = 0;
+function music(dt, level) {
+  beatT -= dt; if (beatT > 0) return; beatT += 0.25; beatN++;
+  if (!val('dynmusic') || !live()) return;
+  if (level > 0.2 && beatN % 2 === 0) tone(150, 45, 0.16, 0.5);
+  if (level > 0.5 && beatN % 2 === 1) hiss(7000, 0.04, 0.12);
+  if (level > 0.8 && beatN % 4 === 0) tone(55, 55, 0.22, 0.25, 'sawtooth');
+}
+
+// ── 장면 등록: { step(dt), draw(), tap(), phase?() } ──
+const STAGES = {};

@@ -1,0 +1,201 @@
+/* 무리 전투: 위에서 보는 서바이버. 적 AI·위기 연출·조작 보정 추천 연출이 여기서 보임 */
+(() => {
+const WW = 1600, WH = 900;
+const pl = { x: 800, y: 450, hp: 100, inv: 0, fl: 0, dash: null, cd: 0, ghosts: [], shotT: 0, vx: 0, vy: 0 };
+let poofs = [], en = [], shots = [], eb = [], warns = [], gems = [], parts = [], nums = [], arcs = [], words = [];
+let time = 0, trauma = 0, spawnAcc = 0, xp = 0, lvl = 1, xpShow = 0, lvlFlash = 0, grazeN = 0, checks = 0, beatT = 0;
+const dir = { t: 0, ph: 'build', hist: [] };
+const NEED = () => 8 + lvl * 3;
+const cam = { x: 400, y: 225 };
+let groundPat = null;
+const say = (s, x, y, c) => words.push({ s, x, y, c, t: 0 });
+const burst = (x, y, n, c, sp) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.3), v = rnd(0.3, 1) * (sp || 260); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rnd(0.25, 0.5), c }); } };
+
+function rate() {
+  if (!val('director')) return 1.4;
+  const d = dir;
+  if (d.ph === 'build') return 0.6 + 2.4 * Math.min(1, d.t / 8);
+  return d.ph === 'peak' ? 3.6 : 0.3;
+}
+function stepDirector(dt) {
+  const d = dir; d.t += dt;
+  if (d.ph === 'build' && d.t > 8) { d.ph = 'peak'; d.t = 0; }
+  else if (d.ph === 'peak' && d.t > 4) { d.ph = 'relax'; d.t = 0; }
+  else if (d.ph === 'relax' && d.t > 6) { d.ph = 'build'; d.t = 0; }
+}
+function spawn() {
+  const a = rnd(0, 6.3), r = rnd(380, 520), x = Math.max(30, Math.min(WW - 30, pl.x + Math.cos(a) * r)), y = Math.max(30, Math.min(WH - 30, pl.y + Math.sin(a) * r));
+  const kind = Math.random() < 0.22 ? 'shooter' : 'melee';
+  if (val('spawnwarn')) warns.push({ x, y, t: 0, kind }); else add(x, y, kind);
+}
+const add = (x, y, kind) => { en.push({ x, y, kind, look: kind === 'shooter' ? 'en_mage' : ['en_brute', 'en_skel', 'en_slime'][Math.floor(Math.random() * 3)], hp: kind === 'shooter' ? 20 : 30, fl: 0, cd: rnd(1, 2.2), vx: 0, vy: 0, num: null }); burst(x, y, 6, kind === 'shooter' ? '#b48cff' : '#ff6b7d', 120); };
+
+function hurt(dmg, fromX, fromY) {
+  if (pl.inv > 0) return;
+  pl.hp -= dmg; pl.inv = 0.6; pl.fl = 0.12; trauma = Math.min(1, trauma + 0.35);
+  if (val('hitdir')) arcs.push({ a: Math.atan2(fromY - pl.y, fromX - pl.x), t: 0 });
+  tone(180, 70, 0.15, 0.4, 'square');
+  if (pl.hp <= 0) { pl.hp = 100; burst(pl.x, pl.y, 30, '#ffffff', 500); en = en.filter(e => Math.hypot(e.x - pl.x, e.y - pl.y) > 260); say('다시 시작', pl.x, pl.y - 40, '#fff'); }
+}
+function kill(e) {
+  e.dead = true; poofs.push({ x: e.x, y: e.y, t: 0 }); burst(e.x, e.y, 12, e.kind === 'shooter' ? '#b48cff' : '#ff6b7d', 300);
+  gems.push({ x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0 }); trauma = Math.min(1, trauma + 0.06);
+}
+
+function step(dt) {
+  time += dt; trauma = Math.max(0, trauma - 1.6 * dt);
+  stepDirector(dt);
+  dir.hist.push(rate()); if (dir.hist.length > 150) dir.hist.shift();
+  music(dt, Math.min(1, en.length / 40));
+  // 플레이어: 정해진 길을 따라 움직이고, 회피 대시를 더함
+  const tx = 800 + 560 * Math.sin(time * 0.21), ty = 450 + 300 * Math.sin(time * 0.33);
+  pl.vx = (tx - pl.x) * 1.6; pl.vy = (ty - pl.y) * 1.6;
+  if (pl.dash) { pl.dash.t += dt; pl.vx += pl.dash.vx; pl.vy += pl.dash.vy; if (pl.ghosts.length < 5 || pl.dash.t % 0.04 < dt) pl.ghosts.push({ x: pl.x, y: pl.y, t: 0 }); if (pl.dash.t > 0.22) { pl.dash = null; burst(pl.x, pl.y + 10, 8, '#c8d2ff', 120); } }
+  pl.x += pl.vx * dt; pl.y += pl.vy * dt; pl.inv -= dt; pl.fl -= dt; pl.cd -= dt;
+  pl.ghosts = pl.ghosts.filter(g => (g.t += dt) < 0.25);
+  pl.hp = Math.min(100, pl.hp + 2.5 * dt);
+  // 적 생성
+  spawnAcc += rate() * dt; while (spawnAcc > 1) { spawnAcc--; if (en.length < 90) spawn(); }
+  warns = warns.filter(w => { w.t += dt; if (w.t >= 0.75) { add(w.x, w.y, w.kind); return false; } return true; });
+  // 적 이동·사격
+  let near = null, nd = 1e9;
+  en.forEach(e => {
+    const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1;
+    const want = e.kind === 'shooter' ? (d > 240 ? 1 : d < 180 ? -1 : 0) : 1, sp = e.kind === 'shooter' ? 60 : 78;
+    e.vx += (dx / d * sp * want - e.vx) * Math.min(1, 6 * dt); e.vy += (dy / d * sp * want - e.vy) * Math.min(1, 6 * dt);
+    e.fl -= dt;
+    if (e.kind === 'shooter' && (e.cd -= dt) <= 0) { e.cd = 2.4; eb.push({ x: e.x, y: e.y, vx: dx / d * 150, vy: dy / d * 150, t: 0, gz: false }); }
+    if (d < 24) hurt(9, e.x, e.y);
+    if (d < nd) { nd = d; near = e; }
+  });
+  // 서로 밀어내기: 공간 해시면 이웃 칸만, 아니면 모든 쌍
+  checks = 0;
+  const push = (a, b) => { checks++; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d > 0 && d < 24) { const k = (24 - d) / d * 0.5; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } };
+  if (val('spatialhash')) {
+    const grid = new Map(), C = 48, key = (i, j) => i * 1000 + j;
+    en.forEach(e => { const k = key(Math.floor(e.x / C), Math.floor(e.y / C)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(e); });
+    en.forEach(e => { const i = Math.floor(e.x / C), j = Math.floor(e.y / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (grid.get(key(i + a, j + b)) || []).forEach(o => { if (o !== e && o.x + o.y * 1e-6 > e.x + e.y * 1e-6) push(e, o); }); });
+  } else for (let i = 0; i < en.length; i++) for (let j = i + 1; j < en.length; j++) push(en[i], en[j]);
+  en.forEach(e => { e.x += e.vx * dt; e.y += e.vy * dt; });
+  // 회피
+  if (val('dodge') && near && nd < 70 && pl.cd <= 0 && !pl.dash) { const a = Math.atan2(pl.y - near.y, pl.x - near.x); pl.dash = { t: 0, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720 }; pl.inv = 0.3; pl.cd = 1.2; hiss(1200, 0.12, 0.15); }
+  // 사격(조준 보정 차이)
+  if ((pl.shotT -= dt) <= 0 && near && nd < 380) {
+    pl.shotT = 0.28; let a = Math.atan2(near.y - pl.y, near.x - pl.x);
+    if (val('aimassist')) { const tt = nd / 640; a = Math.atan2(near.y + near.vy * tt - pl.y, near.x + near.vx * tt - pl.x); } else a += rnd(-0.38, 0.38);
+    shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, t: 0 }); tone(900, 500, 0.05, 0.05, 'square');
+  }
+  shots = shots.filter(s => {
+    s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    const e = en.find(e => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < 15);
+    if (e) {
+      const dmg = Math.round(rnd(9, 14)); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
+      if (val('dmgnum')) { if (val('dmgmerge') && e.num && e.num.t < 0.45) { e.num.n += dmg; e.num.t = 0; } else { e.num = { x: e.x, y: e.y - 16, n: dmg, t: 0 }; nums.push(e.num); } }
+      burst(s.x, s.y, 3, '#fff6c2', 200); if (e.hp <= 0) kill(e); return false;
+    }
+    return s.t < 0.8;
+  });
+  en = en.filter(e => !e.dead);
+  eb = eb.filter(b => {
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; const d = Math.hypot(b.x - pl.x, b.y - pl.y);
+    if (d < 10 && pl.inv <= 0) { hurt(6, b.x, b.y); return false; }
+    if (d < 30 && !b.gz && val('graze')) { b.gz = true; grazeN++; burst(pl.x, pl.y, 6, '#9fe0ff', 220); say('스침', pl.x + 24, pl.y - 30, '#9fe0ff'); tone(2200, 2600, 0.06, 0.06, 'triangle'); }
+    return b.t < 4;
+  });
+  // 경험치 보석
+  const mr = val('magnet') ? on.magnet * 0.5 : 40;
+  gems = gems.filter(g => {
+    g.t += dt; const dx = pl.x - g.x, dy = pl.y - g.y, d = Math.hypot(dx, dy);
+    if (d < mr && g.t > 0.3) { g.vx += dx / d * 1800 * dt; g.vy += dy / d * 1800 * dt; } else { g.vx *= 0.9; g.vy *= 0.9; }
+    g.x += g.vx * dt; g.y += g.vy * dt;
+    if (d < 16) { xp++; tone(1500 + (xp % 5) * 120, 1500 + (xp % 5) * 120, 0.05, 0.05, 'square'); return false; }
+    return g.t < 12;
+  });
+  if (xp >= NEED()) {
+    if (val('xpbar')) { if (xpShow >= 0.999) { xp -= NEED(); lvl++; xpShow = 0; lvlFlash = 0.6; say('레벨 ' + lvl, pl.x, pl.y - 50, '#ffe14d'); tone(660, 1320, 0.3, 0.12, 'triangle'); } }
+    else { xp -= NEED(); lvl++; }
+  }
+  const target = Math.min(1, xp / NEED());
+  xpShow = val('xpbar') ? xpShow + (target - xpShow) * Math.min(1, 7 * dt) : target;
+  if (val('xpbar') && xp >= NEED()) xpShow = Math.min(1, xpShow + 2 * dt);
+  lvlFlash -= dt;
+  // 저체력 심장 박동
+  if (val('lowhp') && pl.hp < 25 && (beatT -= dt) <= 0) { beatT = 0.75; tone(62, 40, 0.12, 0.6); setTimeout(() => tone(58, 38, 0.1, 0.45), 160); }
+  parts = parts.filter(p => (p.t += dt) < p.life); parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; });
+  nums = nums.filter(n => (n.t += dt) < 0.8); nums.forEach(n => n.y -= 30 * dt);
+  arcs = arcs.filter(a => (a.t += dt) < 0.8);
+  poofs = poofs.filter(p => (p.t += dt) < 0.4);
+  words = words.filter(w => (w.t += dt) < 0.9);
+  cam.x = Math.max(0, Math.min(WW - VW, pl.x - VW / 2)); cam.y = Math.max(0, Math.min(WH - VH, pl.y - VH / 2));
+}
+
+function draw() {
+  base(); const ck = calmK(), amt = trauma * trauma * ck, low = val('lowhp') && pl.hp < 25;
+  ctx.fillStyle = '#0e1340'; ctx.fillRect(0, 0, VW, VH);
+  ctx.save(); ctx.translate(-cam.x + noise(time, 1) * 14 * amt, -cam.y + noise(time, 5) * 14 * amt);
+  if (low && !calm) ctx.filter = 'saturate(.3)';
+  if (ART.ground) { groundPat = groundPat || ctx.createPattern(ART.ground, 'repeat'); ctx.save(); ctx.scale(0.5, 0.5); ctx.fillStyle = groundPat; ctx.fillRect(0, 0, WW * 2, WH * 2); ctx.restore(); ctx.fillStyle = 'rgba(8,12,40,.5)'; ctx.fillRect(0, 0, WW, WH); }
+  else { ctx.fillStyle = '#18205c'; ctx.fillRect(0, 0, WW, WH); ctx.fillStyle = '#1d2668'; for (let x = 0; x < WW; x += 64) for (let y = 0; y < WH; y += 64) if ((x + y) / 64 % 2 === 0) ctx.fillRect(x, y, 64, 64); }
+  if (val('spatialhash')) { const C = 48, seen = new Set(); ctx.fillStyle = 'rgba(107,130,255,.16)'; en.forEach(e => { const k = Math.floor(e.x / C) + ',' + Math.floor(e.y / C); if (!seen.has(k)) { seen.add(k); ctx.fillRect(Math.floor(e.x / C) * C, Math.floor(e.y / C) * C, C - 1, C - 1); } }); }
+  warns.forEach(w => { const u = w.t / 0.75; glow('fx_ring', w.x, w.y, 70 - 26 * u, 0.25 + 0.5 * u); ctx.strokeStyle = `rgba(255,59,92,${0.4 + 0.6 * u})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(w.x, w.y, 20, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,59,92,.25)'; circ(w.x, w.y, 20 * u); });
+  gems.forEach(g => { if (spr('it_xp', g.x, g.y + Math.sin(time * 6 + g.x) * 2, 15)) return; ctx.fillStyle = '#5dffa8'; ctx.beginPath(); ctx.moveTo(g.x, g.y - 6); ctx.lineTo(g.x + 5, g.y); ctx.lineTo(g.x, g.y + 6); ctx.lineTo(g.x - 5, g.y); ctx.fill(); });
+  en.forEach(e => { const s = e.kind === 'shooter'; ctx.fillStyle = 'rgba(0,0,20,.35)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 10, 12, 4, 0, 0, 7); ctx.fill();
+    if (ART[e.look]) { ctx.save(); ctx.translate(e.x, e.y); if (e.vx < 0) ctx.scale(-1, 1); const b = 1 + 0.06 * Math.sin(time * 12 + e.x); ctx.scale(1 / b, b); spr(e.look, 0, -8, e.look === 'en_slime' ? 34 : 46, 0, e.fl > 0); ctx.restore(); return; }
+    ctx.fillStyle = e.fl > 0 ? '#fff' : s ? '#9a6bff' : '#ff5a6e'; circ(e.x, e.y, s ? 10 : 12); ctx.fillStyle = '#11163a'; ctx.fillRect(e.x - 5, e.y - 3, 3, 4); ctx.fillRect(e.x + 2, e.y - 3, 3, 4); });
+  eb.forEach(b => { if (glow('fx_orb', b.x - b.vx * 0.04, b.y - b.vy * 0.04, 34, 1, Math.atan2(b.vy, b.vx))) return; ctx.fillStyle = '#d9b8ff'; circ(b.x, b.y, 5); ctx.fillStyle = '#fff'; circ(b.x, b.y, 2); });
+  ctx.strokeStyle = '#fff6c2'; ctx.lineWidth = 3; ctx.lineCap = 'round'; shots.forEach(s => { if (glow('fx_bolt', s.x - s.vx * 0.02, s.y - s.vy * 0.02, 38, 1, Math.atan2(s.vy, s.vx))) return; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.02, s.y - s.vy * 0.02); ctx.stroke(); });
+  // 플레이어
+  pl.ghosts.forEach(g => { ctx.fillStyle = `rgba(159,176,255,${0.4 * (1 - g.t / 0.25)})`; circ(g.x, g.y, 13); });
+  if (pl.dash && val('speedblur')) { const a = Math.atan2(pl.dash.vy, pl.dash.vx); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; for (let i = -2; i <= 2; i++) { const ox = -Math.sin(a) * i * 6, oy = Math.cos(a) * i * 6; ctx.beginPath(); ctx.moveTo(pl.x + ox - Math.cos(a) * 14, pl.y + oy - Math.sin(a) * 14); ctx.lineTo(pl.x + ox - Math.cos(a) * (40 + Math.abs(i) * -6 + 20), pl.y + oy - Math.sin(a) * 60); ctx.stroke(); } }
+  ctx.save(); ctx.translate(pl.x, pl.y);
+  if (pl.dash && val('speedblur')) { ctx.rotate(Math.atan2(pl.dash.vy, pl.dash.vx)); ctx.scale(1.5, 0.75); }
+  ctx.fillStyle = 'rgba(0,0,20,.35)'; ctx.beginPath(); ctx.ellipse(0, 11, 13, 4, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = pl.inv > 0 && Math.floor(time * 20) % 2 ? 0.45 : 1;
+  if (ART.knight) { const k = 56 / 360; if (pl.vx < 0) ctx.scale(-1, 1); ctx.drawImage(pl.fl > 0 ? whiteOf(ART.knight) : ART.knight, -88.5 * k, -44, 177 * k, 56); }
+  else { ctx.fillStyle = pl.fl > 0 ? '#ff3b5c' : '#e9edff'; circ(0, 0, 13); ctx.fillStyle = '#ff2e74'; ctx.fillRect(-11, 2, 22, 4); }
+  ctx.restore();
+  poofs.forEach(p => { const u = p.t / 0.4; glow('fx_spark', p.x, p.y, 50 * (1 - u) + 10, 1 - u, p.x); glow('fx_smoke', p.x, p.y - 6 * u, 40 + 30 * u, 0.6 * (1 - u)); });
+  parts.forEach(p => { ctx.fillStyle = p.c; ctx.globalAlpha = 1 - p.t / p.life; circ(p.x, p.y, 2.5); }); ctx.globalAlpha = 1;
+  nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; gtext(n.n, n.x, n.y, 15 * (val('dmgnum') ? on.dmgnum / 100 : 1), '#fff'); });
+  words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
+  ctx.filter = 'none'; ctx.restore();
+  // 화면 밖 표시
+  if (val('offscreen')) en.forEach(e => {
+    const sx = e.x - cam.x, sy = e.y - cam.y; if (sx > -8 && sx < VW + 8 && sy > -8 && sy < VH + 8) return;
+    const cx = Math.max(16, Math.min(VW - 16, sx)), cy = Math.max(16, Math.min(VH - 16, sy)), a = Math.atan2(sy - cy, sx - cx), d = Math.hypot(sx - cx, sy - cy), s = Math.max(4, 10 - d / 60);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = e.kind === 'shooter' ? '#b48cff' : '#ff5a6e'; ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s, -s * 0.8); ctx.lineTo(-s, s * 0.8); ctx.fill(); ctx.restore();
+  });
+  // 피격 방향
+  arcs.forEach(r => { ctx.strokeStyle = `rgba(255,59,92,${0.9 * (1 - r.t / 0.8)})`; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(VW / 2, VH / 2, 200, r.a - 0.35, r.a + 0.35); ctx.stroke(); });
+  if (low) { const p = 0.5 + 0.5 * Math.sin(time * 8.4); const gr = ctx.createRadialGradient(VW / 2, VH / 2, 160, VW / 2, VH / 2, 470); gr.addColorStop(0, 'rgba(255,0,40,0)'); gr.addColorStop(1, `rgba(255,0,40,${0.25 + 0.3 * p})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); }
+  hud();
+}
+function hud() {
+  // 체력
+  ctx.fillStyle = '#11163a'; ctx.fillRect(14, 14, 164, 14); ctx.fillStyle = pl.hp < 25 ? '#ff3b5c' : '#5dffa8'; ctx.fillRect(16, 16, 160 * pl.hp / 100, 10);
+  gtext('적 ' + en.length, 186, 27, 14, '#fff', 'left');
+  if (val('graze')) gtext('스침 ' + grazeN, 250, 27, 14, '#9fe0ff', 'left');
+  gtext(`충돌 검사 ${checks.toLocaleString()}회`, VW - 14, 27, 14, val('spatialhash') ? '#9fb0ff' : '#ffb27d', 'right');
+  // 경험치
+  ctx.fillStyle = '#11163a'; ctx.fillRect(0, VH - 10, VW, 10); ctx.fillStyle = lvlFlash > 0 ? '#ffffff' : '#5dffa8'; ctx.fillRect(0, VH - 8, VW * xpShow, 6);
+  gtext('Lv ' + lvl, 14, VH - 18, 16, '#fff', 'left');
+  // 디렉터 그래프
+  const gx = VW - 176, gy = VH - 70; ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(gx - 6, gy - 22, 168, 58);
+  ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.beginPath(); dir.hist.forEach((v, i) => { const x = gx + i * (156 / 150), y = gy + 30 - v / 3.6 * 28; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  gtext(val('director') ? { build: '디렉터: 고조', peak: '디렉터: 정점', relax: '디렉터: 휴식' }[dir.ph] : '스폰 고정', gx, gy - 8, 13, '#fff', 'left');
+  // 스틱 응답 곡선
+  if (val('stickcurve') || true) {
+    const bx = 14, by = VH - 120, S = 80; ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(bx, by - 18, S + 12, S + 24);
+    const ph = time % 4, push = ph > 2.6 && ph < 3.6, ra = push ? 0.9 : 0.07 + 0.04 * Math.sin(time * 13), aa = push ? 0.8 : time * 7;
+    const dz = 0.18, out = val('stickcurve') ? (ra < dz ? 0 : ((ra - dz) / (1 - dz)) ** 1.8) : ra;
+    const cx = bx + 6 + S / 2, cy = by + S / 2 - 4;
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, S / 2, 0, 7); ctx.stroke();
+    if (val('stickcurve')) { ctx.fillStyle = 'rgba(255,59,92,.25)'; circ(cx, cy, S / 2 * dz); }
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + Math.cos(aa) * ra * S / 2, cy + Math.sin(aa) * ra * S / 2, 4, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffe14d'; circ(cx + Math.cos(aa) * out * S / 2, cy + Math.sin(aa) * out * S / 2, 4);
+    gtext(val('stickcurve') ? '스틱: 곡선' : '스틱: 그대로', bx + 6, by - 4, 12, '#fff', 'left');
+  }
+}
+
+STAGES.horde = { step, draw, tap: () => { if (!pl.dash) { const a = rnd(0, 6.3); pl.dash = { t: 0, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720 }; pl.inv = 0.3; } } };
+})();
