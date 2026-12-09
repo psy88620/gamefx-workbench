@@ -47,12 +47,26 @@ $('#nav').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view
 $('#seg').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filt = b.dataset.f; for (const x of $('#seg').children) x.setAttribute('aria-pressed', x === b); renderList(); };
 $('#q').oninput = renderList;
 
+// 목록 위에 마우스를 올리면 그 연출이 무엇인지 마우스 옆에 짧게 띄움
+const tip = $('#tip'); let tipId = null;
+$('#list').addEventListener('mousemove', e => {
+  const it = e.target.closest('.it'); if (!it) { tip.classList.remove('on'); tipId = null; return; }
+  if (it.dataset.id !== tipId) {
+    tipId = it.dataset.id; const f = byId[tipId], sc = sceneOf(tipId);
+    tip.innerHTML = `<b>${esc(f.ko)}</b>${esc(f.d)}<br><i>${sc ? `「${sceneName(sc)}」에서 보임` : '설명용, 무대에는 없음'}</i>`;
+  }
+  const r = tip.getBoundingClientRect(), x = e.clientX + 14 + r.width > innerWidth - 8 ? e.clientX - r.width - 14 : e.clientX + 14;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.min(innerHeight - r.height - 8, e.clientY + 18) + 'px'; tip.classList.add('on');
+});
+const tipOff = () => { tip.classList.remove('on'); tipId = null; };
+$('#list').addEventListener('mouseleave', tipOff); $('#list').addEventListener('scroll', tipOff);
+
 function row(f) {
   const o = on[f.id] != null, sc = sceneOf(f.id);
   return `<div class="it${o ? '' : ' off'}${sel === f.id ? ' sel' : ''}" role="listitem" tabindex="0" data-id="${f.id}">
     <span class="swc"><button class="sw" role="switch" aria-checked="${o}" data-sw="${f.id}" aria-label="${esc(f.ko)} 켜기"></button></span>
     <span class="nm">${esc(f.ko)}</span>
-    <span class="mk">${sc ? `<span class="dot" title="${sceneName(sc)}에서 보임"></span>` : ''}${f.src === 'n' ? '추천' : ''}</span>
+    <span class="mk">${sc ? `<span class="dot"></span>` : ''}${f.src === 'n' ? '추천' : ''}</span>
     <span class="v" id="lv-${f.id}">${o ? (fmt(f.id, on[f.id]) || '켜짐') : '—'}</span></div>`;
 }
 function renderList() {
