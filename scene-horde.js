@@ -1,7 +1,7 @@
 /* 무리 전투: 위에서 보는 서바이버. 적 AI·위기 연출·조작 보정 추천 연출이 여기서 보임 */
 (() => {
 const WW = 1600, WH = 900;
-const pl = { x: 800, y: 450, hp: 100, inv: 0, fl: 0, dash: null, cd: 0, ghosts: [], shotT: 0, vx: 0, vy: 0 };
+const pl = { x: 800, y: 450, hp: 100, inv: 0, fl: 0, dash: null, cd: 0, ghosts: [], shotT: 0, vx: 0, vy: 0, atk: 0, atkL: false, shotN: 0 };
 let bodies = [], poofs = [], en = [], shots = [], eb = [], warns = [], gems = [], parts = [], nums = [], arcs = [], words = [];
 let time = 0, trauma = 0, spawnAcc = 0, xp = 0, lvl = 1, xpShow = 0, lvlFlash = 0, grazeN = 0, checks = 0, beatT = 0;
 const dir = { t: 0, ph: 'build', hist: [] };
@@ -54,7 +54,7 @@ function step(dt) {
   const tx = 800 + 560 * Math.sin(time * 0.21), ty = 450 + 300 * Math.sin(time * 0.33);
   pl.vx = (tx - pl.x) * 1.6; pl.vy = (ty - pl.y) * 1.6;
   if (pl.dash) { pl.dash.t += dt; pl.vx += pl.dash.vx; pl.vy += pl.dash.vy; if (pl.ghosts.length < 5 || pl.dash.t % 0.04 < dt) pl.ghosts.push({ x: pl.x, y: pl.y, t: 0 }); if (pl.dash.t > 0.22) { pl.dash = null; burst(pl.x, pl.y + 10, 8, '#c8d2ff', 120); } }
-  pl.x += pl.vx * dt; pl.y += pl.vy * dt; walkD += Math.hypot(pl.vx, pl.vy) * dt; pl.inv -= dt; pl.fl -= dt; pl.cd -= dt;
+  pl.x += pl.vx * dt; pl.y += pl.vy * dt; walkD += Math.hypot(pl.vx, pl.vy) * dt; pl.inv -= dt; pl.fl -= dt; pl.cd -= dt; pl.atk -= dt;
   pl.ghosts = pl.ghosts.filter(g => (g.t += dt) < 0.25);
   pl.hp = Math.min(100, pl.hp + 2.5 * dt);
   // 적 생성
@@ -68,7 +68,8 @@ function step(dt) {
     e.vx += (dx / d * sp * want - e.vx) * Math.min(1, 6 * dt); e.vy += (dy / d * sp * want - e.vy) * Math.min(1, 6 * dt);
     e.fl -= dt; e.hit = (e.hit || 0) - dt; e.atk -= dt; e.dir = face(e.vx, e.vy, e.dir);
     if (e.kind === 'shooter' && (e.cd -= dt) <= 0) { e.cd = 2.4; e.atk = 0.4; e.aimL = dx < 0; eb.push({ x: e.x, y: e.y, vx: dx / d * 150, vy: dy / d * 150, t: 0, gz: false }); }
-    if (d < 24) { hurt(9, e.x, e.y); if (e.atk <= 0) { e.atk = 0.4; e.aimL = dx < 0; } }
+    if (e.kind !== 'shooter' && d < 52 && e.atk <= -0.5) { e.atk = 0.4; e.aimL = dx < 0; }   // 가까우면 휘두르기(0.4초) 후 0.5초 쉼
+    if (d < 24) hurt(9, e.x, e.y);
     if (d < nd) { nd = d; near = e; }
   });
   // 서로 밀어내기: 공간 해시면 이웃 칸만, 아니면 모든 쌍
@@ -85,6 +86,7 @@ function step(dt) {
   // 사격(조준 보정 차이)
   if ((pl.shotT -= dt) <= 0 && near && nd < 380) {
     pl.shotT = 0.28; let a = Math.atan2(near.y - pl.y, near.x - pl.x);
+    if (pl.shotN++ % 2 === 0) { pl.atk = 0.24; pl.atkL = near.x < pl.x; }   // 두 발에 한 번 칼을 휘두르는 자세(도트)
     if (val('aimassist')) { const tt = nd / 640; a = Math.atan2(near.y + near.vy * tt - pl.y, near.x + near.vx * tt - pl.x); } else a += rnd(-0.38, 0.38);
     shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, t: 0 }); tone(900, 500, 0.05, 0.05, 'square');
   }
@@ -144,6 +146,7 @@ let plDir = 'down';
 function knightPx() {
   plDir = face(pl.vx, pl.vy, plDir); const side = plDir === 'left' || plDir === 'right', L = plDir === 'left';
   if (pl.fl > 0 && side) return [`characters/knight_combat/knight_hurt_${pl.fl > 0.06 ? 1 : 2}`, L];
+  if (pl.atk > 0 && !pl.dash) return [`characters/knight_combat/knight_attack_${2 + Math.min(2, Math.floor((0.24 - pl.atk) / 0.08))}`, pl.atkL];
   if (Math.hypot(pl.vx, pl.vy) < 25 && !pl.dash) return side ? [`characters/knight_combat/knight_idle_${1 + Math.floor(time * 5) % 4}`, L] : [`characters/knight_walk4/knight_${plDir}_1`, false];
   return [`characters/knight_walk4/knight_${plDir}_${1 + (pl.dash ? 1 : Math.floor(walkD / 14) % 4)}`, false];
 }
@@ -154,14 +157,35 @@ function enemyPx(e) {
   if (e.hit > 0) return [`characters/${who}_combat/${who}_hurt_${e.hit > 0.08 ? 1 : 2}`, e.vx > 0];   // 맞으면 밀려나는 쪽 반대(쏜 쪽)를 봄
   return [`characters/${who}_walk4/${who}_${e.dir}_${1 + Math.floor(time * 7 + e.x * 0.013) % 4}`, false];
 }
-// 도트 바닥: 어두운 돌바닥 칸 + 흩어진 작은 돌(팔레트 색만)
+// 도트 바닥: 풀밭에 흙 자리(풀·흙 오토타일 16px를 2배), 장식 사물, 모닥불. 다 불러오면 한 번 그려 둠
+const GC = 32, GW = Math.ceil(WW / GC), GH = Math.ceil(WH / GC);
+const DIRT = [[5, 4, 6, 3], [30, 5, 7, 4], [13, 17, 9, 4], [38, 18, 5, 6], [21, 8, 4, 3], [2, 22, 5, 4], [45, 3, 3, 3]];   // [x, y, 너비, 높이] 칸
+const isDirt = (x, y) => DIRT.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
+function grassTile(x, y) {
+  if (isDirt(x, y)) return 'dirt';
+  const D = (i, j) => isDirt(x + i, y + j), n = D(0, -1), s = D(0, 1), w = D(-1, 0), e = D(1, 0);
+  const k = n && w ? 'nw' : n && e ? 'ne' : s && w ? 'sw' : s && e ? 'se' : n ? 'n' : s ? 's' : w ? 'w' : e ? 'e'
+    : D(1, -1) ? 'in_ne' : D(-1, -1) ? 'in_nw' : D(1, 1) ? 'in_se' : D(-1, 1) ? 'in_sw' : 'c';
+  return 'grass_' + k;
+}
+const DECOR = [['oak_tree', 90, 140], ['pine_tree', 1500, 120], ['pine_tree', 1540, 780], ['oak_tree', 60, 840], ['bush', 420, 300], ['flower_bush', 1180, 420],
+  ['rocks', 700, 720], ['boulder', 1010, 250], ['stump', 300, 610], ['bush', 1300, 690], ['flower_bush', 560, 120], ['rocks', 1450, 470], ['stump', 880, 520]];
+const FIRES = [[640, 380], [1100, 800]];
+let groundCv = null;
 function pxGround() {
-  ctx.fillStyle = '#' + PX_PAL[0]; ctx.fillRect(0, 0, WW, WH);
-  for (let x = 0; x < WW; x += 32) for (let y = 0; y < WH; y += 32) {
-    const h = (x * 73856093 ^ y * 19349663) >>> 0;
-    if (h % 5 === 0) { ctx.fillStyle = '#' + PX_PAL[1]; ctx.fillRect(x + h % 24, y + (h >> 5) % 24, 4, 4); }
-    if (h % 11 === 0) { ctx.fillStyle = '#' + PX_PAL[2]; ctx.fillRect(x + (h >> 3) % 26, y + (h >> 9) % 26, 2, 2); }
+  if (!groundCv) {
+    const rels = [...new Set([...Array(GW * GH).keys()].map(i => grassTile(i % GW, Math.floor(i / GW))))].map(t => 'tiles/grass/' + t).concat(DECOR.map(d => 'objects/decor/' + d[0]));
+    if (rels.every(r => pxi(r))) {
+      groundCv = document.createElement('canvas'); groundCv.width = WW; groundCv.height = WH; const g = groundCv.getContext('2d'); g.imageSmoothingEnabled = false;
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) g.drawImage(pxi('tiles/grass/' + grassTile(x, y)), x * GC, y * GC, GC, GC);
+      DECOR.forEach(([n, x, y]) => g.drawImage(pxi('objects/decor/' + n), x - 32, y - 64, 64, 64));   // 사물은 2배, (x, y)가 밑동
+      g.fillStyle = 'rgba(16,12,40,.46)'; g.fillRect(0, 0, WW, WH);   // 밤 느낌으로 살짝 어둡게: 적·탄이 잘 보이게
+    } else { ctx.fillStyle = '#' + PX_PAL[16]; ctx.fillRect(0, 0, WW, WH); return; }
   }
+  ctx.drawImage(groundCv, 0, 0);
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  FIRES.forEach(([x, y], i) => { const im = pxi(`objects/campfire/campfire_${1 + Math.floor(time * 8 + i) % 4}`); if (im) ctx.drawImage(im, x - 32, y - 64, 64, 64); });
+  ctx.imageSmoothingEnabled = sm;
 }
 function draw() {
   base(); const ck = calmK(), amt = trauma * trauma * ck, low = val('lowhp') && pl.hp < 25;

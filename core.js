@@ -31,6 +31,7 @@ function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
 // 도트 동전 7×7 (팔레트 색, 한 칸 2px × s)
 const PXCOIN = ['..aaa..', '.aggga.', 'agcggga', 'agcgggb', 'agggggb', '.aggbb.', '..bbb..'], PXCC = { a: '#e8863a', g: '#f2c14e', c: '#fff0a0', b: '#a8703f' };
 function coin(x, y, s) {
+  if (pxOn() && typeof sprPx === 'function' && sprPx(`icons/coin_spin/coin_spin_${1 + Math.floor(performance.now() / 90 + Math.abs(x) * 0.05) % 4}`, Math.round(x), Math.round(y), Math.round(24 * s), false)) return;   // 도트: 도는 동전
   if (pxOn()) { const u = Math.max(1, Math.round(2 * s)); PXCOIN.forEach((r, j) => [...r].forEach((ch, i) => { if (PXCC[ch]) { ctx.fillStyle = PXCC[ch]; ctx.fillRect(Math.round(x) + (i - 3.5) * u, Math.round(y) + (j - 3.5) * u, u, u); } })); return; }
   if (spr('it_coin', x, y, 17 * s)) return; ctx.fillStyle = '#c99a00'; circ(x, y + 1.5, 7 * s); ctx.fillStyle = '#ffe14d'; circ(x, y, 7 * s); ctx.fillStyle = '#fff7c4'; ctx.fillRect(x - 2 * s, y - 4 * s, 2 * s, 5 * s); }
 // 게임 글자: 진한 테두리 + 채움

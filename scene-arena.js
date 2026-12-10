@@ -183,7 +183,8 @@ function draw() {
   // 배경 그림은 땅선(그림 높이의 79.8%)이 GY에 오도록, 흔들림 여유로 조금 크게
   if (pxOn() && ART.bg) { ctx.imageSmoothingEnabled = false; ctx.drawImage(ART.bg, -40, GY - 360, 880, 450); ctx.imageSmoothingEnabled = true; } // 도트: 440×225를 2배, 땅선 180행
   else if (ART.bg) ctx.drawImage(ART.bg, -40, GY - 0.798 * 492, 880, 492);
-  else {
+  if (pxOn() && ART.bg) arenaProps();
+  else if (!ART.bg) {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1d33c9'); sky.addColorStop(1, '#6f86ff'); ctx.fillStyle = sky; ctx.fillRect(-80, -60, W + 160, H + 120);
     ctx.fillStyle = '#121c78'; ctx.fillRect(-80, GY, W + 160, H);
   }
@@ -315,6 +316,14 @@ function drawDummy() {
   if (val('groggy')) { ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by + 11, 84, 7); ctx.fillStyle = D.groggy > 0 ? '#ffffff' : '#ffe14d'; ctx.fillRect(bx, by + 12, 80 * (D.groggy > 0 ? D.groggy / 1.6 : D.gg / 100), 4); }
   if (val('stackpip')) for (let i = 0; i < 5; i++) { const x = bx + 8 + i * 16, y = by - 12; ctx.fillStyle = '#11163a'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.fill(); if (i < pips) { ctx.fillStyle = '#c9a6ff'; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y); ctx.fill(); } }
 }
+// 도트 훈련장 소품: 성벽 횃불(움직임), 땅 위 통·상자·표지판. 사물은 32px를 2배, (x, y)가 밑동
+const ARENA_PROPS = [['decor/barrel', 60, GY + 4], ['decor/crate', 112, GY + 6], ['decor/signpost', 760, GY + 4]];
+function arenaProps() {
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  [[232, 334], [606, 334]].forEach(([x, y], i) => { const im = pxi(`objects/torch_flame/torch_flame_${1 + Math.floor(time * 7 + i * 2) % 4}`); if (im) ctx.drawImage(im, x - 32, y - 64, 64, 64); });
+  ARENA_PROPS.forEach(([n, x, y]) => { const im = pxi('objects/' + n); if (im) ctx.drawImage(im, x - 32, y - 64, 64, 64); });
+  ctx.imageSmoothingEnabled = sm;
+}
 // 상자 빛: 열기 전엔 뚜껑 틈으로 새는 빛, 열 때 번쩍임 → 은은한 빛무리 → 떠오르는 반짝이
 function bloom(x, y, rx, ry, a) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.scale(1, ry / rx);
@@ -345,7 +354,10 @@ function drawChest() {
   const fade = open && c.t > 1.2 ? 1 - (c.t - 1.2) / 0.4 : 1;
   ctx.save(); ctx.globalAlpha = Math.max(0, fade); ctx.translate(c.x + sh, c.y);
   if (ART.it_chest) {
-    ctx.save(); ctx.rotate(c.ph === 'shake' ? Math.sin(c.t * 50) * 0.06 : 0); spr(open && c.t > 0.05 ? 'it_chestopen' : 'it_chest', 0, -30, pxOn() ? 64 : 72); ctx.restore();
+    ctx.save(); ctx.rotate(c.ph === 'shake' ? Math.sin(c.t * 50) * 0.06 : 0);
+    const fr = c.ph === 'glow' ? 2 : open ? (c.t < 0.08 ? 3 : 4) : 1;   // 도트: 상자 열기 4프레임(닫힘 → 틈 → 반 → 활짝)
+    if (!(pxOn() && sprPx(`icons/chest_opening/chest_opening_${fr}`, 0, -30, 64))) spr(open && c.t > 0.05 ? 'it_chestopen' : 'it_chest', 0, -30, pxOn() ? 64 : 72);
+    ctx.restore();
     chestLight(c, open); ctx.restore(); return;
   }
   ctx.fillStyle = '#7a4a1a'; rr(-30, -34, 60, 34, 5); ctx.fillStyle = '#ffe14d'; ctx.fillRect(-30, -20, 60, 5); ctx.fillRect(-4, -26, 8, 12);
