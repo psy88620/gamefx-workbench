@@ -30,17 +30,19 @@
 10. 연출 목록에 마우스를 올리면 설명 말풍선
 11. GitHub 저장소 생성, Pages 공개
 12. (12-10) 그림체 전환 1단계: 무대 위 [일러스트 / 도트] 토글. 도트는 game-assets 그림을 `art/px/`에 복사해 씀. 무리 전투(기사 걷기 4프레임, 적 4종, 경험치)와 퍼즐(보석 5종)만 지원
+13. (12-10) 에셋 탭에 [일러스트 / 도트 팩 · CC0] 전환. 도트 팩 127장을 묶음별로 보여 주고, 무대에 쓰는 그림에 '무대' 표시. 1·2·4배(최근접 확대)로 한 장 또는 ZIP(PNG 전부 + LICENSE + palette.hex + README + 지시문)
 
 ## 파일 구조
 
-스크립트는 일반 `<script>`라 맨 위의 let/const가 파일끼리 공유됩니다. 순서가 중요합니다: `data.js → px.js → core.js → scene-*.js → ui.js → assets.js`.
+스크립트는 일반 `<script>`라 맨 위의 let/const가 파일끼리 공유됩니다. 순서가 중요합니다: `data.js → px.js → px-packs.js → core.js → scene-*.js → ui.js → assets.js`.
 
 | 파일 | 하는 일 |
 |-|-|
 | `index.html` | 화면 틀과 CSS. 왼쪽 `.stage`(탭·캔버스·조작·타임라인·설명·지시문), 오른쪽 `.menu`(찾기·묶음·필터·목록) |
 | `data.js` | `GROUPS`, `FX`(215개: id·ko·en·d·g·src), `LIVE`(무대 연출 62개의 [최소, 최대, 기본, 단위]), `SCENES`, `SCENE_OF` |
 | `px.js` | 도트 그림 짝 `PX_SRC`(작업대 이름 → game-assets `packs/` 경로), 도트 지원 장면 `PX_SCENES`, 32색 `PX_PAL` |
-| `sync-px.js` | `node sync-px.js ../game-assets`: `PX_SRC`대로 `art/px/<이름>.png` 복사, 팔레트 일치 검사 |
+| `sync-px.js` | `node sync-px.js ../game-assets`: game-assets `packs/`의 PNG 전부를 `px/`로 복사(미리보기 제외), `px-packs.js` 생성, LICENSE·palette.hex 복사, `PX_SRC` 경로와 팔레트 검사 |
+| `px-packs.js` | 자동 생성. `PX_PACKS`: 팩 → 묶음 → 파일(`px/` 아래 경로). 아티팩트는 다른 주소를, file://은 fetch를 막아서 JSON 대신 JS |
 | `core.js` | 상태(`on` 켠 연출, localStorage `gamefx.v1`), 캔버스 800×450 논리 좌표, 그리기 도구, 그림 로딩 `ART_NAMES`·`spr`·`glow`·`whiteOf`, 소리 |
 | `scene-arena.js` | 훈련장: 기사(K)와 허수아비(D), 히트스톱·넉백·크리·상자 등 |
 | `scene-horde.js` | 무리 전투: 위에서 본 1600×900 맵, 적 무리·탄·보석·잔해(`bodies`) |
@@ -64,7 +66,8 @@
 
 - 상태 `artStyle`('paint'|'pixel')은 localStorage에 `art`로 저장
 - `ART`는 Proxy: `pxOn()`(도트이고 `PX_SCENES` 장면)이면 `ART[이름]`이 도트 그림을 돌려줌. 짝이 없는 그림(바닥·타일·`_hit`·`_dead`)은 없는 것처럼 보여 도형 대체 그림이 나옴. `fx_` 빛 이펙트는 그대로 씀
-- 원본 일러스트는 `ART_PAINT`(에셋 탭은 이것만 씀)
+- 원본 일러스트는 `ART_PAINT`(에셋 탭 일러스트 쪽은 이것만 씀). 도트 그림은 `px/<PX_SRC 경로>.png`에서 읽음
+- 에셋 탭 도트 팩: `assets.js`의 `renderPx`, `savePx`. 묶음 이름은 `PXLAB`. game-assets에 새 팩(타일·UI)이 생기면 `sync-px.js`를 돌리고 `PXLAB`에 한국어 이름을 넣으면 됨
 - `spr()`은 도트 그림이면 `imageSmoothingEnabled = false`. 도트 크기는 32px × 1.5 = 48(경험치 16)
 - `pxc(색)`: 가장 가까운 팔레트 색. 무리 전투 입자를 도트에서는 팔레트 색 4px 네모로 그림
 - 지시문에 도트일 때 "32px, Point 필터, 정수 배율, 같은 팔레트" 한 줄이 붙음
@@ -93,7 +96,7 @@
 
 우선순위 순입니다.
 
-0. **그림체 전환 다음 단계**: (3) 에셋 탭에 game-assets 도트 팩 묶음(assets.json 읽기, CC0 표기), (4) game-assets에 32px 기사 공격 4자세·허수아비·피격/쓰러짐·타일을 만든 뒤 `PX_SRC`·`PX_SCENES`에 훈련장·방 생성 추가
+0. **그림체 전환 다음 단계**: (4) game-assets에 32px 기사 공격 4자세·허수아비·피격/쓰러짐·타일을 만든 뒤 `PX_SRC`·`PX_SCENES`에 훈련장·방 생성 추가
 1. **무리 전투의 플레이어 기사**: 일러스트는 아직 서 있는 그림 한 장(56px)이라 이동·회피·피격 때 자세가 없음(도트는 걷기 4프레임 있음). 걷기·회피 대시·피격 자세를 기사 레퍼런스로 만들기
 2. **허수아비·적 그림 정리**: 무리 전투 적은 3/4 위쪽 시점인데 피격 자세는 몸을 젖히는 그림이라 작게 보면 구분이 약할 수 있음. 실제 화면에서 크기·지속 시간(지금 0.16초)을 조정
 3. **무대에 없는 연출 153개**: 지금은 설명만 있음. 자주 쓰는 것부터 장면에 붙이기 (말풍선에 '설명용'으로 표시됨)

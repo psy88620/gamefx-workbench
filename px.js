@@ -1,5 +1,5 @@
 /* 도트 그림체: game-assets(CC0, 32px, 32색 팔레트)의 그림을 작업대 그림 이름에 짝지음
-   art/px/<이름>.png 로 복사해 씀. 복사·갱신: node sync-px.js ../game-assets */
+   game-assets의 packs/를 통째로 px/에 복사해 씀(값은 px/ 아래 경로). 복사·갱신: node sync-px.js ../game-assets */
 var PX_SRC = {
   // 무리 전투
   knight: 'characters/heroes/knight',

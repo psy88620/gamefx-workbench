@@ -1,8 +1,21 @@
-// ── 에셋 받기: 무대에 쓴 그림을 PNG로, 전부는 ZIP으로 (일러스트 그림. 도트 그림 묶음은 다음 단계) ──
+// ── 에셋 받기: 일러스트(무대에 쓴 그림)와 도트 팩(game-assets, CC0). 한 장은 PNG, 전부는 ZIP ──
 const AGROUPS = [['bg', '배경', /^(bg|ground)$/], ['ch', '캐릭터', /^(knight|kn\d|dummy|sword)$/], ['en', '적', /^en_/], ['fx', '이펙트', /^fx_/],
   ['it', '아이템', /^it_/], ['gm', '퍼즐 보석', /^gem/], ['tl', '방 타일', /^tl_/]];
 const groupOf = n => (AGROUPS.find(g => g[2].test(n)) || ['etc', '기타'])[1];
 const ADD = n => n.startsWith('fx_') ? ' · 검은 배경, 더하기 합성' : '';
+
+// 도트 팩: px-packs.js의 목록, 파일은 px/<경로>.png. 받을 때 최근접 확대로 1·2·4배
+const PXLAB = { characters: '캐릭터', icons: '아이콘', heroes: '영웅·주민', knight_walk: '기사 걷기', monsters: '몬스터', monsters_2: '몬스터 2', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구' };
+const PX_USED = {}; Object.entries(PX_SRC).forEach(([n, rel]) => { PX_USED[rel] = n; });
+let aset = null, pxScale = 1;
+const pxFiles = () => PX_PACKS.flatMap(p => p.groups.flatMap(g => g.files));
+const fname = rel => rel.split('/').pop();
+const pxImg = rel => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('그림을 읽지 못함')); im.src = `px/${rel}.png`; });
+async function pxPng(rel, k) {
+  const im = await pxImg(rel), c = document.createElement('canvas'); c.width = im.naturalWidth * k; c.height = im.naturalHeight * k;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('PNG 변환 실패')), 'image/png'));
+}
 
 function pngOf(n) {
   const im = ART_PAINT[n]; const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
@@ -37,14 +50,41 @@ const MSG = { declined: '저장을 취소했습니다', rate_limited: '잠시 �
 const note = t => { const el = $('#anote'); if (el) el.textContent = t; };
 
 function renderAssets() {
+  if (!aset) aset = artStyle === 'pixel' ? 'px' : 'paint';
+  const seg = `<div class="tabs" role="group" aria-label="에셋 종류"><button data-aset="paint" aria-pressed="${aset === 'paint'}">일러스트</button><button data-aset="px" aria-pressed="${aset === 'px'}">도트 팩 · CC0</button></div>`;
+  $('#lt').textContent = '에셋';
+  if (aset === 'px') return renderPx(seg);
   const names = ART_NAMES.filter(n => ART_PAINT[n]);
-  $('#lt').textContent = '에셋'; $('#lc').textContent = names.length + '장';
-  $('#list').innerHTML = `<div class="abar"><button class="b pri" id="zipAll">전부 받기 (ZIP)</button><p id="anote">그림을 누르면 PNG 한 장을 받습니다. ZIP에는 PNG 전부와 지금 켠 연출의 지시문이 들어 있습니다</p></div>` +
+  $('#lc').textContent = names.length + '장';
+  $('#list').innerHTML = `<div class="abar">${seg}<button class="b pri" id="zipAll">전부 받기 (ZIP)</button><p id="anote">그림을 누르면 PNG 한 장을 받습니다. ZIP에는 PNG 전부와 지금 켠 연출의 지시문이 들어 있습니다</p></div>` +
     AGROUPS.map(([, gname]) => { const ns = names.filter(n => groupOf(n) === gname); return ns.length ? `<h3 class="ag">${gname}</h3><div class="agrid">${ns.map(n => `<button class="ac${n.startsWith('fx_') ? ' dk' : ''}" data-a="${n}" title="${n}.png${ADD(n)}"><img src="art/${n}.webp" alt=""><span>${n}</span></button>`).join('')}</div>` : ''; }).join('');
+}
+function renderPx(seg) {
+  $('#lc').textContent = pxFiles().length + '장';
+  const card = rel => { const u = PX_USED[rel]; return `<button class="ac" data-p="${rel}" title="${fname(rel)}.png${u ? ` · 무대(도트)에서 ${u} 자리에 씀` : ''}"><img src="px/${rel}.png" alt="" loading="lazy">${u ? '<i class="use">무대</i>' : ''}<span>${fname(rel)}</span></button>`; };
+  $('#list').innerHTML = `<div class="abar">${seg}<div class="arow"><button class="b pri" id="zipPx">도트 팩 전부 받기 (ZIP)</button><div class="tabs" role="group" aria-label="받을 크기">${[1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('')}</div></div>`
+    + `<p id="anote">game-assets의 32px 도트 그림입니다. CC0라 상업용 게임에도 출처 표기 없이 쓸 수 있습니다. 엔진에서는 1×로 받아 Point(최근접) 필터로 키우는 것을 권합니다. '무대' 표시는 도트 그림체 무대에 쓰는 그림입니다</p></div>`
+    + PX_PACKS.map(p => `<h3 class="ag">${PXLAB[p.name] || p.name} · ${p.size}px</h3>` + p.groups.map(g => `<h4 class="ag2">${PXLAB[g.name] || g.name}${g.animation ? ' · 걷기 4프레임' : ''} <i>${g.files.length}</i></h4><div class="agrid px">${g.files.map(card).join('')}</div>`).join('')).join('');
+}
+async function savePx(rel) {
+  const k = pxScale;
+  if (rel) { const n = `${fname(rel)}${k > 1 ? `@${k}x` : ''}.png`; await saveFile(n, await pxPng(rel, k)); note(n + ' 저장함'); return; }
+  note('ZIP 만드는 중…');
+  const enc = new TextEncoder(), list = pxFiles(), files = [];
+  for (const r of list) files.push({ name: `game-assets/${r}.png`, data: new Uint8Array(await (await pxPng(r, k)).arrayBuffer()) });
+  for (const f of ['LICENSE.txt', 'palette.hex']) { try { const res = await fetch('px/' + f); if (res.ok) files.push({ name: 'game-assets/' + f, data: new Uint8Array(await res.arrayBuffer()) }); } catch (e) { /* 없어도 README에 라이선스를 적음 */ } }
+  const use = Object.entries(PX_SRC).map(([n, r]) => `- ${n} → game-assets/${r}.png`).join('\n');
+  files.push({ name: '지시문.md', data: enc.encode($('#prompt').textContent + '\n') });
+  files.push({ name: 'README.md', data: enc.encode(`# 도트 팩 (game-assets)\n\n출처: https://github.com/psy88620/game-assets\n라이선스: CC0 1.0 (퍼블릭 도메인). 상업용을 포함해 어디에 써도 되고 출처 표기도 필요 없습니다.\n\n- 크기: ${32 * k}×${32 * k}px (원본 32px을 ${k}배 최근접 확대)\n- 투명 배경, 반투명 픽셀 없음\n- 색: palette.hex의 32색만 씀\n- 엔진 설정: 필터 Point(최근접), 압축 끔, 정수 배율로 키우기\n- characters/knight_walk/knight_walk_1~4: 걷기 4프레임\n\n## 작업대 무대(도트 그림체)에서 쓰는 짝\n\n${use}\n`) });
+  await saveFile(`game-assets-${k}x.zip`, zip(files)); note(`ZIP 저장함 (${list.length}장, ${k}×)`);
 }
 
 $('#list').addEventListener('click', async e => {
   if (filt !== 'assets') return;
+  const sg = e.target.closest('[data-aset]'); if (sg) { aset = sg.dataset.aset; renderAssets(); return; }
+  const kb = e.target.closest('[data-k]'); if (kb) { pxScale = +kb.dataset.k; for (const b of kb.parentNode.children) b.setAttribute('aria-pressed', b === kb); return; }
+  const p1 = e.target.closest('[data-p]'), pall = e.target.closest('#zipPx');
+  if (p1 || pall) { await dlReady; try { await savePx(p1 && p1.dataset.p); } catch (err) { note(MSG[err && err.code] || '저장하지 못했습니다'); } return; }
   const one = e.target.closest('[data-a]'), all = e.target.closest('#zipAll');
   if (!one && !all) return;
   await dlReady;

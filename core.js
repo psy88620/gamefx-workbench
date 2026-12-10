@@ -1,5 +1,5 @@
 /* 게임 연출 작업대 · 공통: 상태, 캔버스, 소리, 그리기 도우미, 장면 등록
-   파일 순서: data.js → px.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
+   파일 순서: data.js → px.js → px-packs.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
 const isRange = id => LIVE[id] && LIVE[id][3] !== 'on';
 const byId = Object.fromEntries(FX.map(f => [f.id, f]));
 const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550 };
@@ -49,7 +49,7 @@ function refract(x, y, r, k) {
 const ART_PAINT = {}, ART_PX = {};
 const pxOn = () => artStyle === 'pixel' && PX_SCENES.includes(scene);
 const ART = new Proxy(ART_PAINT, { get: (t, n) => typeof n === 'string' && pxOn() && !n.startsWith('fx_') ? ART_PX[n] : t[n] });
-Object.keys(PX_SRC).forEach(n => { const im = new Image(); im.onload = () => { im._px = true; ART_PX[n] = im; }; im.src = `art/px/${n}.png`; });
+Object.keys(PX_SRC).forEach(n => { const im = new Image(); im.onload = () => { im._px = true; ART_PX[n] = im; }; im.src = `px/${PX_SRC[n]}.png`; });
 // 도트 색: 가장 가까운 팔레트 색(결과를 기억해 둠)
 const PAL_RGB = PX_PAL.map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), pxcMemo = {};
 function pxc(hex) {
