@@ -28,7 +28,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ease3 = x => 1 - (1 - x) ** 3;
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-function coin(x, y, s) { if (spr('it_coin', x, y, 17 * s)) return; ctx.fillStyle = '#c99a00'; circ(x, y + 1.5, 7 * s); ctx.fillStyle = '#ffe14d'; circ(x, y, 7 * s); ctx.fillStyle = '#fff7c4'; ctx.fillRect(x - 2 * s, y - 4 * s, 2 * s, 5 * s); }
+// 도트 동전 7×7 (팔레트 색, 한 칸 2px × s)
+const PXCOIN = ['..aaa..', '.aggga.', 'agcggga', 'agcgggb', 'agggggb', '.aggbb.', '..bbb..'], PXCC = { a: '#e8863a', g: '#f2c14e', c: '#fff0a0', b: '#a8703f' };
+function coin(x, y, s) {
+  if (pxOn()) { const u = Math.max(1, Math.round(2 * s)); PXCOIN.forEach((r, j) => [...r].forEach((ch, i) => { if (PXCC[ch]) { ctx.fillStyle = PXCC[ch]; ctx.fillRect(Math.round(x) + (i - 3.5) * u, Math.round(y) + (j - 3.5) * u, u, u); } })); return; }
+  if (spr('it_coin', x, y, 17 * s)) return; ctx.fillStyle = '#c99a00'; circ(x, y + 1.5, 7 * s); ctx.fillStyle = '#ffe14d'; circ(x, y, 7 * s); ctx.fillStyle = '#fff7c4'; ctx.fillRect(x - 2 * s, y - 4 * s, 2 * s, 5 * s); }
 // 게임 글자: 진한 테두리 + 채움
 function gtext(str, x, y, size, fill, align) {
   ctx.textAlign = align || 'center'; ctx.lineJoin = 'round'; ctx.font = `${Math.round(size)}px 'Black Han Sans',sans-serif`;
@@ -67,10 +71,10 @@ ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART_PAINT[n
 function spr(n, x, y, size, rot, white) {
   const im = ART[n]; if (!im) return false;
   const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
-  ctx.imageSmoothingEnabled = !im._px; // 도트는 픽셀을 흐리지 않고 그대로 키움
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !im._px; // 도트는 픽셀을 흐리지 않고 그대로 키움
   if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(white ? whiteOf(im) : im, -w / 2, -h / 2, w, h); ctx.restore(); }
   else ctx.drawImage(white ? whiteOf(im) : im, x - w / 2, y - h / 2, w, h);
-  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingEnabled = sm;
   return true;
 }
 // 빛 이펙트(검은 바탕 그림)는 더하기 합성으로

@@ -5,7 +5,7 @@ const groupOf = n => (AGROUPS.find(g => g[2].test(n)) || ['etc', '기타'])[1];
 const ADD = n => n.startsWith('fx_') ? ' · 검은 배경, 더하기 합성' : '';
 
 // 도트 팩: px-packs.js의 목록, 파일은 px/<경로>.png. 받을 때 최근접 확대로 1·2·4배
-const PXLAB = { characters: '캐릭터', icons: '아이콘', heroes: '영웅·주민', knight_walk: '기사 걷기', monsters: '몬스터', monsters_2: '몬스터 2', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구' };
+const PXLAB = { characters: '캐릭터', icons: '아이콘', heroes: '영웅·주민', knight_walk: '기사 걷기', knight_attack: '기사 공격', monsters: '몬스터', monsters_2: '몬스터 2', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', tiles: '타일', dungeon: '던전', props: '소품', extras: '추가', backgrounds: '배경', castle: '성' };
 const PX_USED = {}; Object.entries(PX_SRC).forEach(([n, rel]) => { PX_USED[rel] = n; });
 let aset = null, pxScale = 1;
 const pxFiles = () => PX_PACKS.flatMap(p => p.groups.flatMap(g => g.files));
@@ -64,7 +64,7 @@ function renderPx(seg) {
   const card = rel => { const u = PX_USED[rel]; return `<button class="ac" data-p="${rel}" title="${fname(rel)}.png${u ? ` · 무대(도트)에서 ${u} 자리에 씀` : ''}"><img src="px/${rel}.png" alt="" loading="lazy">${u ? '<i class="use">무대</i>' : ''}<span>${fname(rel)}</span></button>`; };
   $('#list').innerHTML = `<div class="abar">${seg}<div class="arow"><button class="b pri" id="zipPx">도트 팩 전부 받기 (ZIP)</button><div class="tabs" role="group" aria-label="받을 크기">${[1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('')}</div></div>`
     + `<p id="anote">game-assets의 32px 도트 그림입니다. CC0라 상업용 게임에도 출처 표기 없이 쓸 수 있습니다. 엔진에서는 1×로 받아 Point(최근접) 필터로 키우는 것을 권합니다. '무대' 표시는 도트 그림체 무대에 쓰는 그림입니다</p></div>`
-    + PX_PACKS.map(p => `<h3 class="ag">${PXLAB[p.name] || p.name} · ${p.size}px</h3>` + p.groups.map(g => `<h4 class="ag2">${PXLAB[g.name] || g.name}${g.animation ? ' · 걷기 4프레임' : ''} <i>${g.files.length}</i></h4><div class="agrid px">${g.files.map(card).join('')}</div>`).join('')).join('');
+    + PX_PACKS.map(p => `<h3 class="ag">${PXLAB[p.name] || p.name} · ${p.size}px</h3>` + p.groups.map(g => `<h4 class="ag2">${PXLAB[g.name] || g.name}${g.animation ? ` · ${g.name.includes('attack') ? '공격' : '걷기'} ${g.files.length}프레임` : ''} <i>${g.files.length}</i></h4><div class="agrid px">${g.files.map(card).join('')}</div>`).join('')).join('');
 }
 async function savePx(rel) {
   const k = pxScale;

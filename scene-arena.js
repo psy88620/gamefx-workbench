@@ -181,7 +181,8 @@ function draw() {
   const blur = val('focus') && (kill > 0 || (chest && chest.ph !== 'fall' && chest.ph !== 'open') || D.ctr);
   if (blur) ctx.filter = 'blur(4px) brightness(.8)';
   // 배경 그림은 땅선(그림 높이의 79.8%)이 GY에 오도록, 흔들림 여유로 조금 크게
-  if (ART.bg) ctx.drawImage(ART.bg, -40, GY - 0.798 * 492, 880, 492);
+  if (pxOn() && ART.bg) { ctx.imageSmoothingEnabled = false; ctx.drawImage(ART.bg, -40, GY - 360, 880, 450); ctx.imageSmoothingEnabled = true; } // 도트: 440×225를 2배, 땅선 180행
+  else if (ART.bg) ctx.drawImage(ART.bg, -40, GY - 0.798 * 492, 880, 492);
   else {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1d33c9'); sky.addColorStop(1, '#6f86ff'); ctx.fillStyle = sky; ctx.fillRect(-80, -60, W + 160, H + 120);
     ctx.fillStyle = '#121c78'; ctx.fillRect(-80, GY, W + 160, H);
@@ -228,7 +229,10 @@ const poseOf = () => K.walk || D.ctr ? 0 : K.ph === 'wind' ? 1 : K.ph === 'swing
 let frNow = 0, frPrev = 0, frAt = -1;
 function pose(i, a, white) {
   const im = ART['kn' + i]; if (!im) return; const k = 150 / 360, [ax, h, w] = POSE[i];
-  ctx.globalAlpha = a; ctx.drawImage(white ? whiteOf(im) : im, -ax * k, -h * k, w * k, h * k); ctx.globalAlpha = 1;
+  ctx.globalAlpha = a;
+  if (im._px) { ctx.imageSmoothingEnabled = false; ctx.drawImage(white ? whiteOf(im) : im, -64, -128, 128, 128); ctx.imageSmoothingEnabled = true; } // 도트 32px × 4, 발밑이 땅
+  else ctx.drawImage(white ? whiteOf(im) : im, -ax * k, -h * k, w * k, h * k);
+  ctx.globalAlpha = 1;
 }
 function drawKnightPoses(jit) {
   const f = poseOf(); if (f !== frNow) { frPrev = frNow; frNow = f; frAt = time; }
@@ -283,7 +287,8 @@ function drawDummy() {
   const tl = !dim ? D.tilt : dp === 2 ? 0 : D.tilt * 0.3, ss = v => dim ? 1 + (v - 1) * 0.3 : v;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(DX + D.x + jit, GY + D.ay); ctx.rotate(tl); ctx.scale(ss(D.sx) * Z, ss(D.sy) * Z);
   ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(0, 2, 28, 6, 0, 0, 7); ctx.fill();
-  if (dim) { const k = 150 / 380, [ax, h, w] = DPOSE[dp]; ctx.drawImage(white ? whiteOf(dim) : dim, -ax * k, -h * k, w * k, h * k); }
+  if (pxOn() && ART.dummy) { const im = dim || ART.dummy; ctx.imageSmoothingEnabled = false; ctx.drawImage(white ? whiteOf(im) : im, -64, -122, 128, 128); ctx.imageSmoothingEnabled = true; } // 도트 32px × 4, 받침 밑이 땅
+  else if (dim) { const k = 150 / 380, [ax, h, w] = DPOSE[dp]; ctx.drawImage(white ? whiteOf(dim) : dim, -ax * k, -h * k, w * k, h * k); }
   else if (ART.dummy) { const k = 150 / 380; ctx.drawImage(white ? whiteOf(ART.dummy) : ART.dummy, -104 * k, -150, 218 * k, 150); }
   else {
   ctx.fillStyle = C('#8a5a2b'); ctx.fillRect(-4, -40, 8, 40); ctx.fillRect(-40, -84, 80, 7);
@@ -340,7 +345,7 @@ function drawChest() {
   const fade = open && c.t > 1.2 ? 1 - (c.t - 1.2) / 0.4 : 1;
   ctx.save(); ctx.globalAlpha = Math.max(0, fade); ctx.translate(c.x + sh, c.y);
   if (ART.it_chest) {
-    ctx.save(); ctx.rotate(c.ph === 'shake' ? Math.sin(c.t * 50) * 0.06 : 0); spr(open && c.t > 0.05 ? 'it_chestopen' : 'it_chest', 0, -30, 72); ctx.restore();
+    ctx.save(); ctx.rotate(c.ph === 'shake' ? Math.sin(c.t * 50) * 0.06 : 0); spr(open && c.t > 0.05 ? 'it_chestopen' : 'it_chest', 0, -30, pxOn() ? 64 : 72); ctx.restore();
     chestLight(c, open); ctx.restore(); return;
   }
   ctx.fillStyle = '#7a4a1a'; rr(-30, -34, 60, 34, 5); ctx.fillStyle = '#ffe14d'; ctx.fillRect(-30, -20, 60, 5); ctx.fillRect(-4, -26, 8, 12);

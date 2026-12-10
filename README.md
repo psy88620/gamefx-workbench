@@ -4,7 +4,7 @@
 
 - 바로 보기: https://psy88620.github.io/gamefx-workbench/
 - 무대 4장면: 훈련장, 무리 전투, 퍼즐, 방 생성
-- 무대 위 **그림체** 전환: 일러스트 / 도트. 도트는 [game-assets](https://github.com/psy88620/game-assets)의 32px CC0 그림이며, 지금은 무리 전투와 퍼즐에서 보입니다
+- 무대 위 **그림체** 전환: 일러스트 / 도트. 도트는 [game-assets](https://github.com/psy88620/game-assets)의 CC0 그림이며, 네 장면 모두에서 보입니다
 - 메뉴의 **에셋** 탭에서 쓰인 그림을 PNG로(한 장씩 또는 ZIP으로) 받을 수 있습니다. **도트 팩**(127장, CC0)도 1·2·4배 크기로 받을 수 있습니다
 
 ## 파일
