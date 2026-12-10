@@ -296,7 +296,7 @@ var LIVE = {
 };
 
 /* 무대 장면. 목록에 없는 연출은 훈련장(arena)에서 보임 */
-var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['puzzle', '퍼즐'], ['rooms', '방 생성']];
+var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['puzzle', '퍼즐'], ['rooms', '방 생성'], ['village', '마을']];
 var SCENE_OF = {
   hitdir: 'horde', offscreen: 'horde', lowhp: 'horde', dodge: 'horde', graze: 'horde', aimassist: 'horde', director: 'horde',
   spawnwarn: 'horde', spatialhash: 'horde', xpbar: 'horde', speedblur: 'horde', stickcurve: 'horde',

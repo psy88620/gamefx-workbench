@@ -25,7 +25,7 @@ let view = 'on', filt = 'all', sel = 'hitstop';
 function setOn(id, v) { on = { ...on }; if (v == null) delete on[id]; else on[id] = v; save(); renderAll(); }
 
 // ── 장면 탭 ──
-const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', rooms: '다시 만들기' };
+const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', rooms: '다시 만들기', village: '낮·저녁·밤 바꾸기' };
 function setScene(k) {
   if (!STAGES[k]) return;
   scene = k; save();
