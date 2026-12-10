@@ -13,6 +13,7 @@
 - `index.html` 화면, `data.js` 연출 목록, `core.js` 공용(캔버스·그림·소리)
 - `scene-*.js` 장면별 무대, `ui.js` 메뉴·지시문, `assets.js` 에셋 받기
 - `px.js` 도트 그림 짝(작업대 이름 → game-assets 경로). `px/`는 game-assets 팩 전체 복사본, `px-packs.js`는 그 목록(자동 생성). 갱신: `node sync-px.js ../game-assets`
+- `sfx/` 손맛 교실 효과음(Kenney Impact Sounds·RPG Audio, CC0, mono WAV)
 - `art/` 그림(Higgsfield로 생성). 이펙트(`fx_`)는 검은 배경이라 더하기 합성으로 씀
 - `fxlib/` 무대 연출 62개를 엔진과 상관없는 순수 JS 모듈로 뺀 것(`FX_<id>`, `create → trigger/update/draw`). `node fxlib/test.js`로 검사
 - `node check.js` 데이터 검사
