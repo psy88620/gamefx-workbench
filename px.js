@@ -3,8 +3,8 @@
 var PX_SRC = {
   // 무리 전투
   knight: 'characters/heroes/knight',
-  pk0: 'characters/knight_walk/knight_walk_1', pk1: 'characters/knight_walk/knight_walk_2',
-  pk2: 'characters/knight_walk/knight_walk_3', pk3: 'characters/knight_walk/knight_walk_4',
+  pk0: 'characters/knight_walk4/knight_right_1', pk1: 'characters/knight_walk4/knight_right_2',
+  pk2: 'characters/knight_walk4/knight_right_3', pk3: 'characters/knight_walk4/knight_right_4',
   en_brute: 'characters/monsters_2/orc', en_mage: 'characters/monsters_2/imp',
   en_skel: 'characters/monsters/skeleton', en_slime: 'characters/monsters/slime',
   it_xp: 'icons/magic/mana_crystal',
@@ -16,9 +16,9 @@ var PX_SRC = {
   tl_water: 'tiles/dungeon/water', tl_spike: 'tiles/dungeon/spikes', tl_brazier: 'tiles/dungeon/brazier',
   // 훈련장: 배경, 허수아비(평소·약한 피격·강한 피격·쓰러짐), 상자. 동전은 core.js에서 도트로 직접 그림
   bg: 'backgrounds/castle/castle_night',
-  // 기사 공격 4자세(옆모습): 준비·예비·베기·마무리. gpt_image_2_6 생성 → process.py
-  kn0: 'characters/knight_attack/knight_attack_1', kn1: 'characters/knight_attack/knight_attack_2',
-  kn2: 'characters/knight_attack/knight_attack_3', kn3: 'characters/knight_attack/knight_attack_4',
+  // 기사 공격 4자세: 준비·예비·베기·마무리 = 전투 그림의 대기 1, 공격 1·2·3
+  kn0: 'characters/knight_combat/knight_idle_1', kn1: 'characters/knight_combat/knight_attack_1',
+  kn2: 'characters/knight_combat/knight_attack_2', kn3: 'characters/knight_combat/knight_attack_3',
   dummy: 'characters/props/training_dummy', dm0: 'characters/props/training_dummy_hit',
   dm1: 'characters/props/training_dummy_hit2', dm2: 'characters/props/training_dummy_down',
   it_chest: 'icons/basics/treasure_chest', it_chestopen: 'icons/extras/chest_open',

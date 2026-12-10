@@ -39,6 +39,55 @@ function gtext(str, x, y, size, fill, align) {
   ctx.textAlign = align || 'center'; ctx.lineJoin = 'round'; ctx.font = `${Math.round(size)}px 'Black Han Sans',sans-serif`;
   ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = '#11163a'; ctx.strokeText(str, x, y); ctx.fillStyle = fill; ctx.fillText(str, x, y);
 }
+// ── 도트 HUD(game-assets ui 팩): 막대·숫자 글꼴·창. 그림이 아직 없으면 false → 부른 쪽이 원래 방식으로 그림 ──
+// 막대: 테두리 32×12(양끝 4px 고정, 가운데 늘림) + 안쪽 28×8 채움. k = 배율
+function pxBar(x, y, w, frac, color, lag, k = 1) {
+  const fr = pxi('ui/bars/bar_frame'), em = pxi('ui/bars/bar_empty'), fi = pxi('ui/bars/bar_' + color); if (!fr || !em || !fi) return false;
+  x = Math.round(x); y = Math.round(y); w = Math.round(w);
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fr, 0, 10, 4, 12, x, y, 4 * k, 12 * k); ctx.drawImage(fr, 4, 10, 24, 12, x + 4 * k, y, w - 8 * k, 12 * k); ctx.drawImage(fr, 28, 10, 4, 12, x + w - 4 * k, y, 4 * k, 12 * k);
+  const ix = x + 2 * k, iy = y + 2 * k, iw = w - 4 * k;
+  ctx.drawImage(em, 2, 12, 28, 8, ix, iy, iw, 8 * k);
+  if (lag > frac) { ctx.fillStyle = '#f4f1e8'; ctx.fillRect(ix, iy, Math.round(iw * Math.min(1, lag)), 8 * k); }
+  const fw = Math.round(iw * Math.max(0, Math.min(1, frac))); if (fw > 0) ctx.drawImage(fi, 2, 12, 28, 8, ix, iy, fw, 8 * k);
+  ctx.imageSmoothingEnabled = sm; return true;
+}
+// 숫자 글꼴: 0~9 + - % / x : 만. 글자 칸(19×25, 테두리 포함)을 높이 h로. 다른 글자가 섞이면 false
+const GLYPH = { '+': 'plus', '-': 'minus', '%': 'percent', '/': 'slash', x: 'x', ':': 'colon' }, TINT = {};
+function tintOf(im, col) {
+  const key = im.src + col; if (TINT[key]) return TINT[key];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return (TINT[key] = c);   // 흰 글자만 물들고 검은 테두리는 그대로
+}
+function pxNumW(str, h) { const k = Math.max(1, Math.round(h / 25 * 2) / 2); return String(str).length * 17 * k + 2 * k; }
+function pxNum(str, x, y, h, align, col) {
+  str = String(str); const ims = [...str].map(ch => pxi('ui/font/digit_' + (GLYPH[ch] || ch))); if (!/^[0-9+\-%/x:]+$/.test(str) || ims.some(im => !im)) return false;
+  const k = Math.max(1, Math.round(h / 25 * 2) / 2), W = pxNumW(str, h), x0 = Math.round(align === 'left' ? x : align === 'right' ? x - W : x - W / 2), y0 = Math.round(y - 22 * k);   // y = 글자 밑줄(gtext와 같게)
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ims.forEach((im, i) => ctx.drawImage(col ? tintOf(im, col) : im, 6, 3, 19, 25, x0 + i * 17 * k, y0, 19 * k, 25 * k));
+  ctx.imageSmoothingEnabled = sm; return true;
+}
+// 글자 + 숫자(예: '점수 ' + 120): 글자는 gtext, 숫자는 도트 글꼴. 도트가 아니면 gtext 한 번
+function gnum(label, n, x, y, size, fill, align) {
+  if (!pxOn()) return gtext(label + n, x, y, size, fill, align);
+  ctx.font = `${Math.round(size)}px 'Black Han Sans',sans-serif`; const lw = label ? ctx.measureText(label).width : 0, nw = pxNumW(n, size * 1.15);
+  const left = align === 'right' ? x - lw - nw : align === 'left' || !align && false ? x : x - (lw + nw) / 2;
+  if (label) gtext(label, left, y, size, fill, 'left');
+  if (!pxNum(n, left + lw, y + 1, size * 1.15, 'left', fill && fill !== '#fff' && fill !== '#ffffff' ? fill : null)) gtext(n, left + lw, y, size, fill, 'left');
+}
+// 창 9분할: 테두리 8px. kind = wood | stone | parchment
+function pxPanel(x, y, w, h, kind = 'stone', alpha = 1) {
+  const im = pxi('ui/windows/panel_' + kind); if (!im) return false;
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  const sm = ctx.imageSmoothingEnabled, a = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a * alpha;
+  const B = 8, S = [[0, B], [B, 32 - 2 * B], [32 - B, B]], D = [[x, B], [x + B, w - 2 * B], [x + w - B, B]], E = [[y, B], [y + B, h - 2 * B], [y + h - B, B]];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (i !== 1 || j !== 1) ctx.drawImage(im, S[i][0], S[j][0], S[i][1], S[j][1], D[i][0], E[j][0], D[i][1], E[j][1]);
+  // 가운데는 늘리면 무늬가 줄처럼 번지므로 16px 무늬를 되풀이해 깖
+  if (!im._mid) { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(im, 8, 8, 16, 16, 0, 0, 16, 16); im._mid = ctx.createPattern(c, 'repeat'); }
+  ctx.save(); ctx.translate(x + B, y + B); ctx.fillStyle = im._mid; ctx.fillRect(0, 0, w - 2 * B, h - 2 * B); ctx.restore();
+  ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = a; return true;
+}
 // 링 모양 굴절(충격 굴절): 고리 영역만 살짝 확대해 다시 그림. x, y, r은 논리 좌표
 function refract(x, y, r, k) {
   const d = dpr * sc, cx = x * d, cy = y * d, cw = cv.width, ch = cv.height;

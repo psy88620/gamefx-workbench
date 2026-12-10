@@ -209,7 +209,7 @@ function draw() {
   else if (P.length && P[0].t < 0.12) { const s = 30 * (1 - P[0].t / 0.12); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(lastHit.x - s, lastHit.y); ctx.lineTo(lastHit.x, lastHit.y - s * 0.3); ctx.lineTo(lastHit.x + s, lastHit.y); ctx.lineTo(lastHit.x, lastHit.y + s * 0.3); ctx.fill(); }
   marks.forEach(m => { ctx.strokeStyle = m.kill ? '#ff3b5c' : '#ffffff'; ctx.lineWidth = 3; const g = 6, l = 9 + 4 * (1 - m.t / 0.2); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.beginPath(); ctx.moveTo(m.x + sx * g, m.y + sy * g); ctx.lineTo(m.x + sx * (g + l), m.y + sy * (g + l)); ctx.stroke(); } });
   coins.forEach(c => coin(c.x, c.y, 1));
-  nums.forEach(n => { const k = n.pop < 0.18 ? 1 + 0.6 * Math.sin(n.pop / 0.18 * Math.PI) : 1; ctx.globalAlpha = n.t > 0.6 ? 1 - (n.t - 0.6) / 0.3 : 1; gtext(n.n, n.x, n.y, 30 * on.dmgnum / 100 * k * (n.crit ? 1.5 : 1), n.crit ? '#ffe14d' : '#fff'); });
+  nums.forEach(n => { const k = n.pop < 0.18 ? 1 + 0.6 * Math.sin(n.pop / 0.18 * Math.PI) : 1; ctx.globalAlpha = n.t > 0.6 ? 1 - (n.t - 0.6) / 0.3 : 1; const z = 30 * on.dmgnum / 100 * k * (n.crit ? 1.5 : 1); if (!(pxOn() && pxNum(n.n, n.x, n.y, z, 'center', n.crit ? '#f2c14e' : null))) gtext(n.n, n.x, n.y, z, n.crit ? '#ffe14d' : '#fff'); });
   words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; gtext(w.s, w.x, w.y - w.t * 30, 24 * (w.t < 0.12 ? 1 + 0.5 * Math.sin(w.t / 0.12 * Math.PI) : 1), w.c); });
   ctx.globalAlpha = 1;
   const kx = K.x + K.wx;
@@ -310,9 +310,10 @@ function drawDummy() {
   if (D.groggy > 0 && !D.dead) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const t = time * 4 + i * 2.1; circ(cx + Math.cos(t) * 28, 168 + D.ay + Math.sin(t) * 6, 4); } }
   if (D.dead) return;
   const bx = cx - 40, by = 156 + D.ay;
-  ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by - 2, 84, 12);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, 80 * D.lag / 60, 8);
-  ctx.fillStyle = '#ff2e74'; ctx.fillRect(bx, by, 80 * D.hp / 60, 8);
+  if (!(pxOn() && pxBar(bx - 4, by - 2, 88, D.hp / 60, 'red', D.lag / 60, 1))) {
+    ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by - 2, 84, 12);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, 80 * D.lag / 60, 8);
+    ctx.fillStyle = '#ff2e74'; ctx.fillRect(bx, by, 80 * D.hp / 60, 8); }
   if (val('groggy')) { ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by + 11, 84, 7); ctx.fillStyle = D.groggy > 0 ? '#ffffff' : '#ffe14d'; ctx.fillRect(bx, by + 12, 80 * (D.groggy > 0 ? D.groggy / 1.6 : D.gg / 100), 4); }
   if (val('stackpip')) for (let i = 0; i < 5; i++) { const x = bx + 8 + i * 16, y = by - 12; ctx.fillStyle = '#11163a'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.fill(); if (i < pips) { ctx.fillStyle = '#c9a6ff'; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y); ctx.fill(); } }
 }
@@ -366,10 +367,12 @@ function drawChest() {
   ctx.restore();
 }
 function hud() {
-  coin(750, 40, 1.4); gtext(gold, 732, 50, 28 * (1 + goldP * 0.4), '#fff', 'right');
+  coin(750, 40, 1.4); if (!(pxOn() && pxNum(gold, 732, 52, 28 * (1 + goldP * 0.4), 'right'))) gtext(gold, 732, 50, 28 * (1 + goldP * 0.4), '#fff', 'right');
   if (val('combo') && comboT > 0 && comboN > 1) {
     ctx.save(); ctx.translate(30 + (Math.random() - 0.5) * 6 * comboP, 64); ctx.scale(1 + comboP * 0.5, 1 + comboP * 0.5); ctx.globalAlpha = Math.min(1, comboT * 2);
-    gtext(comboN, 0, 0, 44, '#ffe14d', 'left'); ctx.font = "44px 'Black Han Sans',sans-serif"; gtext('연타', ctx.measureText(comboN).width + 8, 0, 20, '#fff', 'left'); ctx.restore();
+    if (pxOn() && pxNum(comboN, 0, 4, 44, 'left', '#f2c14e')) gtext('연타', pxNumW(comboN, 44) + 6, 0, 20, '#fff', 'left');
+    else { gtext(comboN, 0, 0, 44, '#ffe14d', 'left'); ctx.font = "44px 'Black Han Sans',sans-serif"; gtext('연타', ctx.measureText(comboN).width + 8, 0, 20, '#fff', 'left'); }
+    ctx.restore();
   }
   if (kill > 0 && val('killcam')) { ctx.fillStyle = '#11163a'; ctx.fillRect(0, 0, VW, 34 * Math.min(1, kill * 4)); ctx.fillRect(0, VH - 34 * Math.min(1, kill * 4), VW, 40); }
 }

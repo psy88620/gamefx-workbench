@@ -222,7 +222,7 @@ function draw() {
   ctx.restore();
   poofs.forEach(p => { const u = p.t / 0.4; glow('fx_spark', p.x, p.y, 50 * (1 - u) + 10, 1 - u, p.x); glow('fx_smoke', p.x, p.y - 6 * u, 40 + 30 * u, 0.6 * (1 - u)); });
   parts.forEach(p => { ctx.globalAlpha = 1 - p.t / p.life; if (pxOn()) { ctx.fillStyle = pxc(p.c); ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); } else { ctx.fillStyle = p.c; circ(p.x, p.y, 2.5); } }); ctx.globalAlpha = 1;
-  nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; gtext(n.n, n.x, n.y, 15 * (val('dmgnum') ? on.dmgnum / 100 : 1), '#fff'); });
+  nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; const z = 15 * (val('dmgnum') ? on.dmgnum / 100 : 1); if (!(pxOn() && pxNum(n.n, n.x, n.y, z * 1.2))) gtext(n.n, n.x, n.y, z, '#fff'); });
   words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
   ctx.filter = 'none'; ctx.restore();
   // 화면 밖 표시
@@ -238,20 +238,21 @@ function draw() {
 }
 function hud() {
   // 체력
-  ctx.fillStyle = '#11163a'; ctx.fillRect(14, 14, 164, 14); ctx.fillStyle = pl.hp < 25 ? '#ff3b5c' : '#5dffa8'; ctx.fillRect(16, 16, 160 * pl.hp / 100, 10);
-  gtext('적 ' + en.length, 186, 27, 14, '#fff', 'left');
-  if (val('graze')) gtext('스침 ' + grazeN, 250, 27, 14, '#9fe0ff', 'left');
+  const px = pxOn();
+  if (!(px && pxBar(14, 14, 168, pl.hp / 100, pl.hp < 25 ? 'red' : 'green', 0, 1))) { ctx.fillStyle = '#11163a'; ctx.fillRect(14, 14, 164, 14); ctx.fillStyle = pl.hp < 25 ? '#ff3b5c' : '#5dffa8'; ctx.fillRect(16, 16, 160 * pl.hp / 100, 10); }
+  gnum('적 ', en.length, 190, 27, 14, '#fff', 'left');
+  if (val('graze')) gnum('스침 ', grazeN, 254, 27, 14, '#9fe0ff', 'left');
   gtext(`충돌 검사 ${checks.toLocaleString()}회`, VW - 14, 27, 14, val('spatialhash') ? '#9fb0ff' : '#ffb27d', 'right');
   // 경험치
-  ctx.fillStyle = '#11163a'; ctx.fillRect(0, VH - 10, VW, 10); ctx.fillStyle = lvlFlash > 0 ? '#ffffff' : '#5dffa8'; ctx.fillRect(0, VH - 8, VW * xpShow, 6);
-  gtext('Lv ' + lvl, 14, VH - 18, 16, '#fff', 'left');
+  if (!(px && pxBar(0, VH - 12, VW, xpShow, lvlFlash > 0 ? 'gold' : 'blue', 0, 1))) { ctx.fillStyle = '#11163a'; ctx.fillRect(0, VH - 10, VW, 10); ctx.fillStyle = lvlFlash > 0 ? '#ffffff' : '#5dffa8'; ctx.fillRect(0, VH - 8, VW * xpShow, 6); }
+  gnum('Lv ', lvl, 14, VH - 18, 16, '#fff', 'left');
   // 디렉터 그래프
-  const gx = VW - 176, gy = VH - 70; ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(gx - 6, gy - 22, 168, 58);
+  const gx = VW - 176, gy = VH - 70; if (!(px && pxPanel(gx - 10, gy - 28, 176, 68, 'stone', 0.92))) { ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(gx - 6, gy - 22, 168, 58); }
   ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.beginPath(); dir.hist.forEach((v, i) => { const x = gx + i * (156 / 150), y = gy + 30 - v / 3.6 * 28; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
   gtext(val('director') ? { build: '디렉터: 고조', peak: '디렉터: 정점', relax: '디렉터: 휴식' }[dir.ph] : '스폰 고정', gx, gy - 8, 13, '#fff', 'left');
   // 스틱 응답 곡선
   if (val('stickcurve') || true) {
-    const bx = 14, by = VH - 120, S = 80; ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(bx, by - 18, S + 12, S + 24);
+    const bx = 14, by = VH - 120, S = 80; if (!(px && pxPanel(bx - 4, by - 26, S + 20, S + 34, 'stone', 0.92))) { ctx.fillStyle = 'rgba(17,22,58,.75)'; ctx.fillRect(bx, by - 18, S + 12, S + 24); }
     const ph = time % 4, push = ph > 2.6 && ph < 3.6, ra = push ? 0.9 : 0.07 + 0.04 * Math.sin(time * 13), aa = push ? 0.8 : time * 7;
     const dz = 0.18, out = val('stickcurve') ? (ra < dz ? 0 : ((ra - dz) / (1 - dz)) ** 1.8) : ra;
     const cx = bx + 6 + S / 2, cy = by + S / 2 - 4;

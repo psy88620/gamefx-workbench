@@ -6,17 +6,17 @@ let mode = 'fx';
 const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
 const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'tiles', 'backgrounds', 'paint'];
 const CHAR_KO = { archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
-const GLAB = { windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅·주민', knight_walk: '기사 걷기 (옆)', knight_attack: '기사 공격', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
+const GLAB = { windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
   slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰' };
 const LOOP_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
 // 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
 const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
 const vsel = { walk4: 'down', combat: 'idle' };
 // 움직이는 묶음의 짧은 이름(고정 그림 옆에 놓일 때)
-const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', knight_walk: '옆 걷기', knight_attack: '공격 (옆)', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
+const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
   potion_bubble: '물약 보글보글', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물' };
 // 움직이는 묶음 → 그 고정 그림(라이브러리에서 고정 그림 바로 뒤에 놓음). _walk4·_combat은 캐릭터 이름으로 찾음
-const ANIM_BASE = { knight_walk: 'characters/heroes/knight', knight_attack: 'characters/heroes/knight', coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
+const ANIM_BASE = { coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
   chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };
 const AGROUPS = [['bg', '배경', /^(bg|ground)$/], ['ch', '캐릭터', /^(knight|kn\d|dummy|sword)$/], ['en', '적', /^en_/], ['fx', '이펙트', /^fx_/],
   ['it', '아이템', /^it_/], ['gm', '퍼즐 보석', /^gem/], ['tl', '방 타일', /^tl_/]];
@@ -33,6 +33,10 @@ for (const p of PX_PACKS) {
       lab: kind ? `${CHAR_KO[who] || who} ${short}` : g.animation && ANIM_LAB[g.name] ? ANIM_LAB[g.name] : (GLAB[g.name] || g.name), fx: p.name === 'effects',
       frames: g.files.map(rel => ({ rel, src: pxUrl(rel), nm: fname(rel) })) };
   });
+  // 영웅·주민 묶음은 둘로 나눠 영웅(기사·궁수·마법사·도적·사제·야만전사)을 위에, 주민(대장장이·농부·상인)을 아래에. 순서는 pack.py HERO_ORDER
+  const hi = gs.findIndex(g => g.name === 'heroes');
+  if (hi >= 0) { const h = gs[hi], V = ['blacksmith', 'farmer', 'merchant'];
+    gs.splice(hi, 1, { ...h, lab: '영웅', frames: h.frames.filter(f => !V.includes(f.nm)) }, { ...h, key: 'characters/villagers', name: 'villagers', lab: '주민', frames: h.frames.filter(f => V.includes(f.nm)) }); }
   gs.sort((a, b) => a.anim - b.anim);   // 낱장 묶음 먼저(움직이는 묶음은 대개 고정 그림 옆으로 감)
   LIB.push(...gs);
 }
@@ -46,7 +50,7 @@ LIB.sort((a, b) => PACK_ORDER.indexOf(a.pack) - PACK_ORDER.indexOf(b.pack));   /
 { const byRel = {}, byChar = {};
   LIB.forEach(g => { if (!g.anim && g.px) g.frames.forEach(f => { byRel[f.rel] = f; if (g.pack === 'characters') byChar[f.nm] = byChar[f.nm] || f; }); });
   LIB.forEach((g, gi) => { if (!g.anim) return; const f = g.kind ? byChar[g.who] : byRel[ANIM_BASE[g.name]]; if (f) { g.base = f; (f.kids = f.kids || []).push(gi); } });
-  // 캐릭터 묶음 안에서 짝: 걷기4 → 전투 → 옛 옆모습 순
+  // 캐릭터 묶음 안에서 짝: 4방향 걷기 → 전투 순
   const rank = g => g.kind === 'walk4' ? 0 : g.kind === 'combat' ? 1 : 2;
   Object.values(byRel).forEach(f => f.kids && f.kids.sort((a, b) => rank(LIB[a]) - rank(LIB[b]))); }
 const nameKo = f => CHAR_KO[f.nm] || f.nm;

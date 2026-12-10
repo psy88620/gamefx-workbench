@@ -51,7 +51,7 @@ function step(dt) {
 function draw() {
   base(); ctx.fillStyle = '#121735'; ctx.fillRect(0, 0, VW, VH);
   const warn = val('lastmove') && moves <= 3, pulse = warn ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
-  ctx.fillStyle = '#1b2250'; rr(OX - 12, OY - 12, CW * S + 24, CH * S + 24, 14);
+  if (!(pxOn() && pxPanel(OX - 14, OY - 14, CW * S + 28, CH * S + 28, 'wood'))) { ctx.fillStyle = '#1b2250'; rr(OX - 12, OY - 12, CW * S + 24, CH * S + 24, 14); }
   // 판: 돌바닥 칸을 어둡게 깔아 보석이 돋보이게
   if (pxOn()) { for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) { ctx.fillStyle = '#' + PX_PAL[(x + y) % 2 ? 0 : 1]; ctx.fillRect(OX + x * S + 2, OY + y * S + 2, S - 4, S - 4); } }
   else if (ART.tl_floor) { ctx.save(); ctx.globalAlpha = 0.55; for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) ctx.drawImage(ART.tl_floor, OX + x * S + 1, OY + y * S + 1, S - 2, S - 2); ctx.restore(); }
@@ -67,8 +67,8 @@ function draw() {
   ctx.filter = 'none';
   pops.forEach(p => { const u = p.t / 0.35; if (glow('fx_spark', p.x, p.y, 30 + 60 * u, 1 - u, p.x + u)) return; ctx.strokeStyle = p.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 26 * u, 0, 7); ctx.stroke(); }); ctx.globalAlpha = 1;
   if (rewindT > 0 && !calm) { ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let y = 0; y < VH; y += 6) ctx.fillRect(0, y + (time * 300 % 6), VW, 2); gtext('◀◀', 400, 250, 60, '#ffffff'); }
-  gtext('점수 ' + score, OX - 12, 46, 22, '#fff', 'left');
-  ctx.save(); const k = warn ? 1 + 0.25 * pulse : 1; ctx.translate(OX + CW * S + 12, 46 - 8); ctx.scale(k, k); gtext('남은 수 ' + moves, 0, 8, 22, warn ? '#ff5a6e' : '#fff', 'right'); ctx.restore();
+  gnum('점수 ', score, OX - 12, 46, 22, '#fff', 'left');
+  ctx.save(); const k = warn ? 1 + 0.25 * pulse : 1; ctx.translate(OX + CW * S + 12, 46 - 8); ctx.scale(k, k); gnum('남은 수 ', moves, 0, 8, 22, warn ? '#e8524a' : '#fff', 'right'); ctx.restore();
   words.forEach(w => { ctx.globalAlpha = w.t > 0.8 ? 1 - (w.t - 0.8) / 0.3 : 1; gtext(w.s, 400, 420 - w.t * 20, 24, '#ffe14d'); }); ctx.globalAlpha = 1;
   if (val('rewind')) gtext(snap ? '저장된 시점 있음' : '4수마다 시점 저장', 400, 440, 13, '#a1a1a6');
 }
