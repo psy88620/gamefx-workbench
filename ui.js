@@ -77,7 +77,6 @@ function row(f) {
     <span class="v" id="lv-${f.id}">${o ? (fmt(f.id, on[f.id]) || '켜짐') : '—'}</span></div>`;
 }
 function renderList() {
-  if (filt === 'assets') return renderAssets();
   const q = $('#q').value.trim().toLowerCase();
   const keep = f => (view === 'all' || (view === 'on' ? on[f.id] != null : f.g === view)) && (!q || (f.ko + f.en + f.d + f.id + (f.t || '')).toLowerCase().includes(q))
     && (filt === 'all' || (filt === 'live' && LIVE[f.id]) || (filt === 'n' && f.src === 'n'));
@@ -159,6 +158,7 @@ function renderAll() { renderNav(); renderList(); renderInsp(); renderPrompt(); 
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000), st = STAGES[scene]; last = now;
+  if (mode === 'as') { requestAnimationFrame(loop); return; }   // 에셋 화면에서는 무대를 쉰다
   st.step(dt); st.draw(); tlTick(st.phase ? st.phase() : '');
   requestAnimationFrame(loop);
 }
@@ -167,7 +167,7 @@ function loop(now) {
 const tap = () => { if (ac && !muted && ac.state === 'suspended') ac.resume(); STAGES[scene].tap(); };
 fig.addEventListener('pointerdown', tap);
 fig.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tap(); } });
-addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('input,select,textarea,button,[data-id]')) { e.preventDefault(); tap(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && mode !== 'as' && !e.target.closest('input,select,textarea,button,[data-id]')) { e.preventDefault(); tap(); } });
 $('#hitBtn').onclick = tap;
 $('#autoBtn').onclick = e => { auto = !auto; e.currentTarget.setAttribute('aria-pressed', auto); };
 $('#sndBtn').onclick = e => { const b = e.currentTarget; try { if (!ac) audioOn(); if (!muted) { ac.suspend(); muted = true; } else { ac.resume(); muted = false; } b.setAttribute('aria-pressed', !muted); } catch (err) { b.lastChild.textContent = '소리 사용 불가'; } };

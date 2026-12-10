@@ -92,7 +92,7 @@ pre{flex:1;min-height:64px;margin:12px 0;background:var(--s2);border:1px solid v
 .ni:hover{background:var(--s2);color:var(--t1)}
 .ni[aria-current=true]{background:var(--s3);color:var(--t1);border-color:var(--hl2)}
 .ni i{font:normal 11px/16px var(--mono);color:var(--t3)}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;border-radius:8px;background:var(--s2);border:1px solid var(--hl)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;border-radius:8px;background:var(--s2);border:1px solid var(--hl)}
 .seg button{height:28px;border:0;border-radius:6px;background:transparent;color:var(--t2);cursor:pointer;font-size:13px}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--t1)}
 .tip{position:fixed;z-index:50;max-width:280px;padding:8px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--hl2);box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;font-size:13px;line-height:1.5;color:var(--t2);opacity:0;transition:opacity .12s linear}
@@ -130,6 +130,33 @@ pre{flex:1;min-height:64px;margin:12px 0;background:var(--s2);border:1px solid v
 .it .swc{display:grid;place-items:center;height:36px}
 .none{color:var(--t3);padding:24px 8px}
 .foot{color:var(--t3);font-size:12px;padding:12px 16px;border-top:1px solid var(--hl)}
+/* 에셋 화면: 왼쪽 큰 미리보기 | 오른쪽 라이브러리 */
+.top .tabs{margin-left:8px}
+.stage,.lib{grid-column:1;grid-row:2}.app>.menu{grid-column:2;grid-row:2}
+.lib{padding:16px 24px;overflow-y:auto;min-height:0}
+.libbox{width:100%;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.lhd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.lhd h3{margin:0;font-size:20px;line-height:28px;font-weight:600}
+.view{position:relative;height:clamp(240px,calc(100vh - 470px),560px);border-radius:12px;border:1px solid var(--hl);overflow:hidden;background:var(--s0)}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.vbadge{position:absolute;left:12px;top:12px;font:12px/20px var(--mono);color:var(--t2);background:rgba(15,15,16,.72);padding:0 8px;border-radius:6px}
+.vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.vfps{display:flex;align-items:center;gap:8px;color:var(--t2);font-size:13px;margin-left:auto}
+.vfps input{width:120px;margin:0}.vfps b{font:500 12px var(--mono);color:var(--t1);width:40px}
+.vframes{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;min-height:60px}
+.vframes button{flex:none;width:56px;height:56px;padding:4px;border-radius:8px;border:1px solid var(--hl);background:var(--s2);cursor:pointer}
+.vframes button[aria-current=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.vframes img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.vinfo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.vinfo pre{margin:12px 0 0;flex:none;font-size:12px;line-height:18px}
+.pal{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;margin-top:12px}
+.pal i{display:block;aspect-ratio:1;border-radius:3px;opacity:.16}.pal i.u{opacity:1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.prow{display:flex;gap:8px;flex-wrap:wrap}.prow .b.pri{width:auto;flex:1;height:36px}.prow .b{height:36px}
+.pnote{margin:8px 0 0;color:var(--t3);font-size:12px;min-height:16px}
+#alist{flex:1;overflow-y:auto;padding:0 0 24px;overscroll-behavior:contain}
+.ac .cnt{position:absolute;top:4px;left:4px;font:10px/14px var(--mono);padding:0 4px;border-radius:4px;background:var(--s3);color:var(--t2)}
+.ac[aria-current=true]{border-color:var(--ac);color:var(--t1);box-shadow:0 0 0 1px var(--ac)}
+@media(max-width:1180px){.vinfo{grid-template-columns:1fr}.vfps{margin-left:0}}
 @media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 340px}.dock{grid-template-columns:1fr}.dock .pp{display:none}.stagebox{max-width:calc((100vh - 52px - 32px - 36px - 44px - 52px - 200px - 48px)*1.778)}.dock{min-height:200px}}
 @media(max-width:900px){
 /* 좁은 화면: 무대가 위에 붙어 있고 그 아래 메뉴가 스크롤 */
@@ -145,6 +172,7 @@ body{overflow:auto}
 .dock .pp{display:none}
 .menu{border:0}
 #list{overflow:visible}
+.lib{padding:12px}.view{height:300px}#alist{overflow:visible}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -153,8 +181,9 @@ body{overflow:auto}
 <div class="app">
   <header class="top">
     <span class="mark" aria-hidden="true"></span><b>게임 연출 작업대</b>
+    <div class="tabs" id="mode" role="tablist" aria-label="화면"><button role="tab" data-mode="fx" aria-selected="true">연출</button><button role="tab" data-mode="as" aria-selected="false">에셋</button></div>
     <span class="meta" id="meta"></span><span class="sp"></span>
-    <span class="meta">파란 점 = 무대에서 보임</span>
+    <span class="meta" id="tophint">파란 점 = 무대에서 보임</span>
   </header>
 
   <section class="stage" aria-label="무대">
@@ -187,17 +216,48 @@ body{overflow:auto}
           </select>
         </div>
         <pre id="prompt"></pre>
-        <button class="b pri" id="copyBtn">지시문 복사</button>
+        <div class="prow"><button class="b pri" id="copyBtn">지시문 복사</button><button class="b" id="fxZip" title="설정 JSON, 지시문, 켠 연출의 코드, 이펙트 그림을 한 ZIP으로">받기 (ZIP)</button><button class="b" id="fxJson" title="켠 연출과 수치만 JSON으로">설정 JSON</button><label class="b" title="받아 둔 설정 JSON을 불러옴">불러오기<input type="file" id="fxLoad" accept=".json,application/json" hidden></label></div>
+        <p class="pnote" id="fxnote"></p>
       </div>
     </div>
   </section>
 
-  <aside class="menu" aria-label="연출 메뉴">
+  <section class="lib" id="lib" aria-label="에셋 보기" hidden>
+    <div class="libbox">
+      <div class="lhd"><div><h3 id="vName">—</h3><span class="pen" id="vMeta"></span></div><div class="arow" id="vDl"></div></div>
+      <div class="view" id="view"><canvas id="vcv"></canvas><span class="vbadge" id="vBadge"></span></div>
+      <div class="vbar">
+        <div class="tabs" id="vZoom" role="group" aria-label="확대"></div>
+        <div class="tabs" id="vBg" role="group" aria-label="배경"></div>
+        <div class="tabs" id="vDir" role="group" aria-label="방향"></div>
+        <button class="b" id="vPlay" aria-pressed="true"><span class="led"></span>재생 <kbd>Space</kbd></button>
+        <label class="vfps">속도 <input type="range" id="vFps" min="2" max="16" value="8" aria-label="초당 프레임"><b id="vFpsV">8fps</b></label>
+      </div>
+      <div class="vframes" id="vFrames" aria-label="프레임"></div>
+      <div class="vinfo">
+        <div class="pane"><div class="ph"><b>팔레트</b><span class="pen" id="vPalN"></span></div><div class="pal" id="vPal"></div><p class="pd" id="vTip"></p></div>
+        <div class="pane"><div class="ph"><b>엔진에 넣기</b></div><pre id="vHow"></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="menu" id="libmenu" aria-label="에셋 목록" hidden>
+    <div class="mhead">
+      <input class="q" id="aq" type="search" placeholder="에셋 찾기 (예: slime, 걷기, fire)" aria-label="에셋 찾기" autocomplete="off">
+      <div class="nav" id="anav"></div>
+      <div class="arow"><button class="b pri" id="aZip">보이는 것 전부 받기 (ZIP)</button><div class="tabs" id="aK" role="group" aria-label="받을 크기"></div></div>
+    </div>
+    <div class="lh"><h2 id="alt">전체</h2><span id="alc"></span></div>
+    <div id="alist"></div>
+    <div class="foot" id="afoot">도트 에셋은 game-assets(CC0)에서 옵니다. 상업용 게임에도 출처 표기 없이 쓸 수 있습니다</div>
+  </aside>
+
+  <aside class="menu" id="fxmenu" aria-label="연출 메뉴">
     <div class="mhead">
       <input class="q" id="q" type="search" placeholder="찾기" aria-label="연출 찾기" autocomplete="off">
       <div class="nav" id="nav"></div>
       <div class="seg" id="seg">
-        <button data-f="all" aria-pressed="true">전체</button><button data-f="live" aria-pressed="false">무대</button><button data-f="n" aria-pressed="false">추천</button><button data-f="assets" aria-pressed="false">에셋</button>
+        <button data-f="all" aria-pressed="true">전체</button><button data-f="live" aria-pressed="false">무대</button><button data-f="n" aria-pressed="false">추천</button>
       </div>
     </div>
     <div class="lh"><h2 id="lt">전체</h2><span id="lc"></span></div>

@@ -1,0 +1,1276 @@
+[
+  {
+    "id": "hitstop",
+    "ko": "히트스톱",
+    "en": "hit stop",
+    "d": "닿는 순간 공격자·피격자를 몇 프레임 멈춰 충격을 읽히게 함",
+    "scene": "arena",
+    "file": "hitstop.js",
+    "global": "FX_hitstop",
+    "needs": [
+      "게임 시간 배율(game dt)"
+    ],
+    "params": {
+      "durationMs": {
+        "default": 90,
+        "min": 20,
+        "max": 300,
+        "unit": "ms"
+      }
+    }
+  },
+  {
+    "id": "hitjit",
+    "ko": "정지 중 떨림",
+    "en": "hitstop shake",
+    "d": "히트스톱 동안 맞은 쪽만 좌우로 덜덜 떨림",
+    "scene": "arena",
+    "file": "hitjit.js",
+    "global": "FX_hitjit",
+    "needs": [
+      "히트스톱 상태",
+      "캐릭터 그리기 x 오프셋"
+    ],
+    "params": {
+      "amplitudePx": {
+        "default": 6,
+        "min": 2,
+        "max": 14,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "shake",
+    "ko": "화면 흔들림",
+    "en": "trauma screen shake",
+    "d": "충격량을 쌓았다가 제곱 곡선으로 흔들고 서서히 가라앉힘",
+    "scene": "arena",
+    "file": "shake.js",
+    "global": "FX_shake",
+    "needs": [
+      "카메라 오프셋·회전 (또는 2D 캔버스 ctx)"
+    ],
+    "params": {
+      "amount": {
+        "default": 45,
+        "min": 10,
+        "max": 100,
+        "unit": ""
+      }
+    }
+  },
+  {
+    "id": "kick",
+    "ko": "카메라 킥",
+    "en": "directional camera kick",
+    "d": "공격 방향으로 화면을 한 번 툭 밀었다 0.1초 안에 복귀",
+    "scene": "arena",
+    "file": "kick.js",
+    "global": "FX_kick",
+    "needs": [
+      "카메라 오프셋"
+    ],
+    "params": {
+      "distancePx": {
+        "default": 16,
+        "min": 4,
+        "max": 40,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "knock",
+    "ko": "넉백",
+    "en": "knockback",
+    "d": "맞은 쪽이 공격 방향으로 확 밀렸다 마찰로 멈춤",
+    "scene": "arena",
+    "file": "knock.js",
+    "global": "FX_knock",
+    "needs": [
+      "피격자 위치 오프셋",
+      "게임 dt"
+    ],
+    "params": {
+      "distance": {
+        "default": 46,
+        "min": 10,
+        "max": 120,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "recoil",
+    "ko": "반동",
+    "en": "recoil",
+    "d": "때린 쪽도 반대로 조금 밀려 힘이 오간 느낌",
+    "scene": "arena",
+    "file": "recoil.js",
+    "global": "FX_recoil",
+    "needs": [
+      "공격자 그리기 x 오프셋",
+      "게임 dt"
+    ],
+    "params": {
+      "distance": {
+        "default": 12,
+        "min": 4,
+        "max": 40,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "flash",
+    "ko": "피격 플래시",
+    "en": "hit flash",
+    "d": "맞은 몸 전체를 잠깐 흰색으로 덮음",
+    "scene": "arena",
+    "file": "flash.js",
+    "global": "FX_flash",
+    "needs": [
+      "스프라이트 이미지",
+      "2D 캔버스(또는 흰색 머티리얼)"
+    ],
+    "params": {
+      "durationMs": {
+        "default": 80,
+        "min": 30,
+        "max": 200,
+        "unit": "ms"
+      }
+    }
+  },
+  {
+    "id": "spark",
+    "ko": "히트 스파크",
+    "en": "hit sparks",
+    "d": "닿은 점에서 빛 조각이 공격 방향으로 튐",
+    "scene": "arena",
+    "file": "spark.js",
+    "global": "FX_spark",
+    "needs": [
+      "2D 캔버스",
+      "맞은 점·공격 방향",
+      "게임 dt"
+    ],
+    "params": {
+      "count": {
+        "default": 16,
+        "min": 4,
+        "max": 40,
+        "unit": "개"
+      }
+    }
+  },
+  {
+    "id": "wave",
+    "ko": "충격파 링",
+    "en": "shockwave ring",
+    "d": "닿은 점에서 원이 퍼지며 옅어짐",
+    "scene": "arena",
+    "file": "wave.js",
+    "global": "FX_wave",
+    "needs": [
+      "2D 캔버스",
+      "맞은 점",
+      "게임 dt"
+    ],
+    "params": {
+      "radius": {
+        "default": 150,
+        "min": 60,
+        "max": 300,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "dmgnum",
+    "ko": "데미지 숫자",
+    "en": "damage numbers",
+    "d": "피해량이 튀어나왔다 떠오르며 사라짐, 치명타는 크게",
+    "scene": "arena",
+    "file": "dmgnum.js",
+    "global": "FX_dmgnum",
+    "needs": [
+      "2D 캔버스(글자)",
+      "피격 위치",
+      "게임 dt"
+    ],
+    "params": {
+      "sizePct": {
+        "default": 100,
+        "min": 60,
+        "max": 160,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "trail",
+    "ko": "잔상",
+    "en": "afterimage trail",
+    "d": "빠르게 움직인 자리에 반투명 그림자가 남음",
+    "scene": "arena",
+    "file": "trail.js",
+    "global": "FX_trail",
+    "needs": [
+      "캐릭터(또는 무기)를 그리는 함수",
+      "게임 dt"
+    ],
+    "params": {
+      "count": {
+        "default": 6,
+        "min": 2,
+        "max": 12,
+        "unit": "장"
+      }
+    }
+  },
+  {
+    "id": "slowmo",
+    "ko": "슬로모션",
+    "en": "slow motion",
+    "d": "결정적인 한 방에서 잠깐 느려졌다 복귀",
+    "scene": "arena",
+    "file": "slowmo.js",
+    "global": "FX_slowmo",
+    "needs": [
+      "게임 시간 배율(game dt)"
+    ],
+    "params": {
+      "speedPct": {
+        "default": 35,
+        "min": 20,
+        "max": 60,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "zoom",
+    "ko": "줌 펀치",
+    "en": "zoom punch",
+    "d": "강타 순간 화면을 살짝 확대했다 되돌림",
+    "scene": "arena",
+    "file": "zoom.js",
+    "global": "FX_zoom",
+    "needs": [
+      "카메라 줌(배율)"
+    ],
+    "params": {
+      "zoomPct": {
+        "default": 106,
+        "min": 102,
+        "max": 115,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "scrflash",
+    "ko": "화면 번쩍임",
+    "en": "impact frame",
+    "d": "화면 전체를 한 프레임 하얗게 또는 색 반전",
+    "scene": "arena",
+    "file": "scrflash.js",
+    "global": "FX_scrflash",
+    "needs": [
+      "2D 캔버스(전체 화면 위)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "anti",
+    "ko": "예비 동작",
+    "en": "anticipation",
+    "d": "휘두르거나 뛰기 전에 반대로 젖혀 힘을 모음",
+    "scene": "arena",
+    "file": "anti.js",
+    "global": "FX_anti",
+    "needs": [
+      "무기 각도·몸 기울기(또는 자세 그림)",
+      "게임 dt",
+      "타격 콜백"
+    ],
+    "params": {
+      "amountPct": {
+        "default": 100,
+        "min": 50,
+        "max": 200,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "squash",
+    "ko": "스쿼시·스트레치",
+    "en": "squash & stretch",
+    "d": "뛸 땐 길쭉, 내릴 땐 납작했다 복귀, 부피는 유지",
+    "scene": "arena",
+    "file": "squash.js",
+    "global": "FX_squash",
+    "needs": [
+      "캐릭터 그리기 배율(발밑 기준)",
+      "게임 dt"
+    ],
+    "params": {
+      "amountPct": {
+        "default": 100,
+        "min": 50,
+        "max": 200,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "follow",
+    "ko": "팔로우 스루",
+    "en": "follow-through",
+    "d": "동작이 끝난 뒤에도 한 박자 더 넘어갔다 돌아옴",
+    "scene": "arena",
+    "file": "follow.js",
+    "global": "FX_follow",
+    "needs": [
+      "무기 각도·몸 기울기",
+      "게임 dt"
+    ],
+    "params": {
+      "amountPct": {
+        "default": 100,
+        "min": 50,
+        "max": 200,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "smear",
+    "ko": "스미어 프레임",
+    "en": "smear frame",
+    "d": "빠른 베기를 늘어진 덩어리 모양으로 한두 프레임 그림",
+    "scene": "arena",
+    "file": "smear.js",
+    "global": "FX_smear",
+    "needs": [
+      "2D 캔버스",
+      "무기 회전축·각도·길이"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "hpbar",
+    "ko": "딜레이 체력바",
+    "en": "delayed health bar",
+    "d": "깎인 만큼 밝은 잔상 바가 늦게 줄어듦",
+    "scene": "arena",
+    "file": "hpbar.js",
+    "global": "FX_hpbar",
+    "needs": [
+      "현재·최대 체력",
+      "2D 캔버스",
+      "게임 dt"
+    ],
+    "params": {
+      "delayMs": {
+        "default": 600,
+        "min": 200,
+        "max": 1500,
+        "unit": "ms"
+      }
+    }
+  },
+  {
+    "id": "combo",
+    "ko": "콤보 카운터",
+    "en": "combo counter",
+    "d": "연타 수가 커지며 흔들리고 끊기면 사라짐",
+    "scene": "arena",
+    "file": "combo.js",
+    "global": "FX_combo",
+    "needs": [
+      "타격 이벤트",
+      "2D 캔버스(HUD)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "coinburst",
+    "ko": "코인 분수",
+    "en": "coin burst",
+    "d": "처치하면 코인이 사방으로 튀어 통통 튐",
+    "scene": "arena",
+    "file": "coinburst.js",
+    "global": "FX_coinburst",
+    "needs": [
+      "2D 캔버스(또는 코인 그리기 함수)",
+      "바닥 높이",
+      "게임 dt"
+    ],
+    "params": {
+      "count": {
+        "default": 8,
+        "min": 3,
+        "max": 20,
+        "unit": "개"
+      }
+    }
+  },
+  {
+    "id": "magnet",
+    "ko": "자석 흡수",
+    "en": "pickup magnet",
+    "d": "반경 안 아이템이 점점 빨라지며 빨려 옴",
+    "scene": "arena",
+    "file": "magnet.js",
+    "global": "FX_magnet",
+    "needs": [
+      "아이템 목록(위치·속도)",
+      "대상(플레이어) 위치",
+      "게임 dt"
+    ],
+    "params": {
+      "radius": {
+        "default": 320,
+        "min": 100,
+        "max": 600,
+        "unit": "px"
+      }
+    }
+  },
+  {
+    "id": "flyhud",
+    "ko": "HUD로 날아가기",
+    "en": "fly to HUD",
+    "d": "주운 것이 화면 구석 카운터로 날아가 꽂힘",
+    "scene": "arena",
+    "file": "flyhud.js",
+    "global": "FX_flyhud",
+    "needs": [
+      "HUD 카운터 위치",
+      "2D 캔버스(또는 아이콘 그리기 함수)"
+    ],
+    "params": {
+      "durationMs": {
+        "default": 550,
+        "min": 300,
+        "max": 1000,
+        "unit": "ms"
+      }
+    }
+  },
+  {
+    "id": "sfxhit",
+    "ko": "타격음",
+    "en": "hit sound",
+    "d": "닿는 순간 짧고 단단한 소리",
+    "scene": "arena",
+    "file": "sfxhit.js",
+    "global": "FX_sfxhit",
+    "needs": [
+      "Web Audio AudioContext"
+    ],
+    "params": {
+      "volumePct": {
+        "default": 70,
+        "min": 10,
+        "max": 100,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "sfxbass",
+    "ko": "저음 보강",
+    "en": "bass thump",
+    "d": "배에 울리는 저음 한 겹",
+    "scene": "arena",
+    "file": "sfxbass.js",
+    "global": "FX_sfxbass",
+    "needs": [
+      "Web Audio AudioContext"
+    ],
+    "params": {
+      "volumePct": {
+        "default": 60,
+        "min": 10,
+        "max": 100,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "crit",
+    "ko": "치명타 전용 연출",
+    "en": "critical hit punctuation",
+    "d": "치명타만 숫자 노란색·1.5배, 히트스톱 2배, 짧은 색 반전으로 일반타와 확실히 구분",
+    "scene": "arena",
+    "file": "crit.js",
+    "global": "FX_crit",
+    "needs": [
+      "치명타 여부를 다른 연출에 전달",
+      "2D 캔버스(색 반전)"
+    ],
+    "params": {
+      "chancePct": {
+        "default": 25,
+        "min": 0,
+        "max": 50,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "dmgmerge",
+    "ko": "연타 숫자 합산",
+    "en": "damage number stacking",
+    "d": "짧은 간격의 연타 피해를 숫자 하나로 합쳐 키움. 적이 많은 게임에서 화면이 숫자로 덮이지 않음",
+    "scene": "arena",
+    "file": "dmgmerge.js",
+    "global": "FX_dmgmerge",
+    "needs": [
+      "대상별 키",
+      "2D 캔버스(글자)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "radial",
+    "ko": "방사 블러",
+    "en": "radial blur burst",
+    "d": "강타 지점을 중심으로 화면이 바깥으로 번지는 한 박자",
+    "scene": "arena",
+    "file": "radial.js",
+    "global": "FX_radial",
+    "needs": [
+      "2D 캔버스(화면 자체를 다시 그림)",
+      "강타 지점(픽셀)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "killcam",
+    "ko": "마무리 일격",
+    "en": "finishing blow cam",
+    "d": "마지막 한 방에서 슬로·확대·정적으로 처치를 기념",
+    "scene": "arena",
+    "file": "killcam.js",
+    "global": "FX_killcam",
+    "needs": [
+      "게임 시간 배율",
+      "카메라 줌·초점",
+      "2D 캔버스(영화 띠)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "groggy",
+    "ko": "그로기 게이지",
+    "en": "stagger / poise meter",
+    "d": "체력과 별개로 버티는 힘 게이지. 다 깎이면 크게 휘청이고 추가 피해",
+    "scene": "arena",
+    "file": "groggy.js",
+    "global": "FX_groggy",
+    "needs": [
+      "타격 이벤트",
+      "피해 배율 적용",
+      "몸 기울기",
+      "2D 캔버스",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "combopitch",
+    "ko": "콤보 피치 상승",
+    "en": "combo pitch ramp",
+    "d": "연타할수록 타격음·획득음 음높이를 조금씩 올림",
+    "scene": "arena",
+    "file": "combopitch.js",
+    "global": "FX_combopitch",
+    "needs": [
+      "연타 수",
+      "소리 detune(또는 AudioContext)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "duck",
+    "ko": "사운드 덕킹",
+    "en": "audio ducking",
+    "d": "강타·폭발 순간 배경음을 잠깐 낮춰 타격음이 뚫고 나오게",
+    "scene": "arena",
+    "file": "duck.js",
+    "global": "FX_duck",
+    "needs": [
+      "Web Audio AudioContext",
+      "배경음 GainNode"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "parry",
+    "ko": "패리 성공",
+    "en": "parry flash + freeze",
+    "d": "막는 타이밍이 맞으면 섬광·긴 정지·금속음으로 보상",
+    "scene": "arena",
+    "file": "parry.js",
+    "global": "FX_parry",
+    "needs": [
+      "적 공격 시작·플레이어 막기 입력",
+      "히트스톱·흔들림·넉백 콜백",
+      "2D 캔버스",
+      "Web Audio(선택)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "wallsplat",
+    "ko": "벽꽝 바운스",
+    "en": "wall splat",
+    "d": "넉백된 적이 벽에 부딪혀 납작해졌다 튕겨 나옴",
+    "scene": "arena",
+    "file": "wallsplat.js",
+    "global": "FX_wallsplat",
+    "needs": [
+      "넉백 중인 몸(x, 속도)",
+      "벽 위치",
+      "히트스톱·흔들림·납작 콜백",
+      "2D 캔버스",
+      "Web Audio(선택)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "juggle",
+    "ko": "띄우기",
+    "en": "launch & juggle",
+    "d": "올려 치면 공중에 떠서 추가타 동안 낙하가 느려짐",
+    "scene": "arena",
+    "file": "juggle.js",
+    "global": "FX_juggle",
+    "needs": [
+      "피격자 높이 오프셋",
+      "타격 이벤트·연타 수",
+      "착지 콜백",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "hitmark",
+    "ko": "히트마커",
+    "en": "hit marker",
+    "d": "원거리 명중 때 조준점에 짧은 X와 틱 소리, 처치는 다른 색",
+    "scene": "arena",
+    "file": "hitmark.js",
+    "global": "FX_hitmark",
+    "needs": [
+      "명중 위치(조준점)",
+      "2D 캔버스",
+      "Web Audio(선택)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "stackpip",
+    "ko": "표식 누적",
+    "en": "stack pips",
+    "d": "같은 효과가 쌓일 때마다 점이 하나씩 차고 다 차면 폭발",
+    "scene": "arena",
+    "file": "stackpip.js",
+    "global": "FX_stackpip",
+    "needs": [
+      "타격 이벤트",
+      "추가 피해 적용",
+      "2D 캔버스",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "elemreact",
+    "ko": "원소 반응",
+    "en": "elemental reaction",
+    "d": "두 상태가 겹치면 새 효과(화상+빙결=증기 폭발)와 전용 글자",
+    "scene": "arena",
+    "file": "elemreact.js",
+    "global": "FX_elemreact",
+    "needs": [
+      "공격 원소",
+      "대상별 상태(인스턴스 하나씩)",
+      "추가 피해·글자 콜백",
+      "2D 캔버스",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "cleanse",
+    "ko": "정화",
+    "en": "cleanse burst",
+    "d": "상태이상이 풀릴 때 몸에서 색이 빠져나가는 짧은 폭발",
+    "scene": "arena",
+    "file": "cleanse.js",
+    "global": "FX_cleanse",
+    "needs": [
+      "상태이상 해제 시점·색",
+      "대상 위치",
+      "2D 캔버스",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "chest",
+    "ko": "상자 열기 기대감",
+    "en": "chest open anticipation",
+    "d": "흔들림→틈새로 빛→팡 열림 3단계로 뜸 들이기, 등급이 높을수록 길게",
+    "scene": "arena",
+    "file": "chest.js",
+    "global": "FX_chest",
+    "needs": [
+      "상자 그림(선택)",
+      "바닥 높이",
+      "보상 생성 콜백",
+      "2D 캔버스",
+      "Web Audio(선택)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "focus",
+    "ko": "초점 이동",
+    "en": "depth of field pull",
+    "d": "대화·보스 등장 때 배경을 흐리고 대상에 초점",
+    "scene": "arena",
+    "file": "focus.js",
+    "global": "FX_focus",
+    "needs": [
+      "배경 레이어 분리",
+      "2D 캔버스 ctx.filter (또는 엔진 DoF)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "distort",
+    "ko": "충격 굴절",
+    "en": "shockwave distortion",
+    "d": "폭발 지점에서 화면 자체가 링 모양으로 일그러져 퍼짐(링 그림이 아니라 굴절)",
+    "scene": "arena",
+    "file": "distort.js",
+    "global": "FX_distort",
+    "needs": [
+      "2D 캔버스(화면 자체를 다시 그림) 또는 굴절 셰이더",
+      "폭발 지점(픽셀)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "dynmusic",
+    "ko": "전투 강도 음악",
+    "en": "adaptive music layers",
+    "d": "적 수·위기도에 따라 드럼·베이스 층을 더하고 뺌",
+    "scene": "arena",
+    "file": "dynmusic.js",
+    "global": "FX_dynmusic",
+    "needs": [
+      "강도 0~1",
+      "Web Audio AudioContext"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "reverb",
+    "ko": "공간 잔향",
+    "en": "reverb zones",
+    "d": "복도·동굴·교실마다 다른 울림",
+    "scene": "arena",
+    "file": "reverb.js",
+    "global": "FX_reverb",
+    "needs": [
+      "Web Audio AudioContext",
+      "효과음 노드",
+      "공간 이름"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "cancel",
+    "ko": "공격 선입력·캔슬 창",
+    "en": "input queue & cancel window",
+    "d": "공격 후반에 누른 다음 공격을 저장했다 이어 줌. 회피로 끊을 수 있는 구간도 지정",
+    "scene": "arena",
+    "file": "cancel.js",
+    "global": "FX_cancel",
+    "needs": [
+      "공격 상태·진행도",
+      "다음 공격 시작 함수"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "turnflip",
+    "ko": "방향 전환 스쿼시",
+    "en": "turn squash",
+    "d": "좌우 전환 때 바로 뒤집지 말고 가로로 납작해졌다 펴지며 돌기",
+    "scene": "arena",
+    "file": "turnflip.js",
+    "global": "FX_turnflip",
+    "needs": [
+      "캐릭터 그리기 가로·세로 배율",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "stepsync",
+    "ko": "발소리 동기",
+    "en": "footstep sync",
+    "d": "발이 땅에 닿는 프레임에 발소리·먼지를 정확히 맞춤",
+    "scene": "arena",
+    "file": "stepsync.js",
+    "global": "FX_stepsync",
+    "needs": [
+      "걷기 위상(걸음 수)",
+      "발 위치",
+      "2D 캔버스",
+      "Web Audio(선택)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "hitdir",
+    "ko": "피격 방향 표시",
+    "en": "damage direction indicator",
+    "d": "화면 밖에서 맞으면 그 방향 가장자리에 붉은 호",
+    "scene": "horde",
+    "file": "hitdir.js",
+    "global": "FX_hitdir",
+    "needs": [
+      "플레이어·공격자 위치",
+      "2D 캔버스(HUD)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "offscreen",
+    "ko": "화면 밖 표시",
+    "en": "off-screen indicator",
+    "d": "화면 밖 적·아이템을 가장자리 화살표로 가리킴",
+    "scene": "horde",
+    "file": "offscreen.js",
+    "global": "FX_offscreen",
+    "needs": [
+      "대상 목록(월드 좌표)",
+      "카메라 위치·화면 크기",
+      "2D 캔버스(HUD)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "lowhp",
+    "ko": "저체력 경고",
+    "en": "low HP state",
+    "d": "심장 박동음·채도 감소·가장자리 박동으로 위기 알림",
+    "scene": "horde",
+    "file": "lowhp.js",
+    "global": "FX_lowhp",
+    "needs": [
+      "체력 비율",
+      "ctx.filter(채도)",
+      "2D 캔버스(HUD)",
+      "Web Audio(선택)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "dodge",
+    "ko": "구르기 잔상",
+    "en": "dodge roll + i-frames",
+    "d": "회피 중 무적과 잔상 3~4장, 끝에 먼지",
+    "scene": "horde",
+    "file": "dodge.js",
+    "global": "FX_dodge",
+    "needs": [
+      "플레이어 위치·속도",
+      "회피 방향(또는 위협 위치)",
+      "2D 캔버스",
+      "Web Audio(선택)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "graze",
+    "ko": "스침 보상",
+    "en": "graze",
+    "d": "탄이 몸을 아슬하게 스치면 불꽃과 게이지 보상",
+    "scene": "horde",
+    "file": "graze.js",
+    "global": "FX_graze",
+    "needs": [
+      "적 탄 목록",
+      "플레이어 위치",
+      "보상 콜백",
+      "2D 캔버스",
+      "Web Audio(선택)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "aimassist",
+    "ko": "조준 보정",
+    "en": "aim assist / magnetism",
+    "d": "근접 공격·사격 방향을 가까운 적 쪽으로 살짝 끌어 줌",
+    "scene": "horde",
+    "file": "aimassist.js",
+    "global": "FX_aimassist",
+    "needs": [
+      "쏘는 위치",
+      "적 목록(위치·속도)",
+      "탄 속도"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "director",
+    "ko": "AI 디렉터",
+    "en": "pacing director",
+    "d": "긴장도를 재서 몰아칠 때와 쉬게 할 때를 정하고 스폰을 조절",
+    "scene": "horde",
+    "file": "director.js",
+    "global": "FX_director",
+    "needs": [
+      "적 생성 콜백",
+      "살아 있는 적 수",
+      "게임 dt",
+      "(선택) 긴장도"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "spawnwarn",
+    "ko": "스폰 예고",
+    "en": "spawn telegraph",
+    "d": "적이 나오기 0.5~1초 전 바닥 표시로 억울한 피격 방지",
+    "scene": "horde",
+    "file": "spawnwarn.js",
+    "global": "FX_spawnwarn",
+    "needs": [
+      "적 생성 콜백",
+      "생성 위치",
+      "2D 캔버스(바닥)",
+      "게임 dt"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "spatialhash",
+    "ko": "공간 해시",
+    "en": "spatial hash grid",
+    "d": "적 수백 마리의 충돌·밀어내기를 칸 단위로 묶어 빠르게",
+    "scene": "horde",
+    "file": "spatialhash.js",
+    "global": "FX_spatialhash",
+    "needs": [
+      "몸 목록(위치)",
+      "몸 지름",
+      "칸 크기"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "xpbar",
+    "ko": "경험치 넘침",
+    "en": "XP bar overflow",
+    "d": "레벨업 시 바가 끝까지 찼다 비고 남은 만큼 다시 차오름",
+    "scene": "horde",
+    "file": "xpbar.js",
+    "global": "FX_xpbar",
+    "needs": [
+      "경험치 획득 이벤트",
+      "레벨별 필요량",
+      "2D 캔버스(바)",
+      "레벨업 콜백"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "speedblur",
+    "ko": "속도 블러",
+    "en": "motion blur on dash",
+    "d": "대시·돌진 중 진행 방향으로 화면이나 캐릭터를 번지게",
+    "scene": "horde",
+    "file": "speedblur.js",
+    "global": "FX_speedblur",
+    "needs": [
+      "대시 상태·방향",
+      "캐릭터 위치",
+      "2D 캔버스"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "stickcurve",
+    "ko": "스틱 응답 곡선",
+    "en": "deadzone & response curve",
+    "d": "패드 데드존과 곡선으로 미세 조작과 빠른 회전을 함께",
+    "scene": "horde",
+    "file": "stickcurve.js",
+    "global": "FX_stickcurve",
+    "needs": [
+      "아날로그 스틱 원값"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "rewind",
+    "ko": "되감기",
+    "en": "undo rewind",
+    "d": "실수를 되돌릴 때 칸들이 거꾸로 날아 제자리",
+    "scene": "puzzle",
+    "file": "rewind.js",
+    "global": "FX_rewind",
+    "needs": [
+      "복사 가능한 게임 상태",
+      "상태 복원 함수",
+      "2D 캔버스",
+      "Web Audio(선택)"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "lastmove",
+    "ko": "마지막 수 경고",
+    "en": "last move warning",
+    "d": "남은 수가 적으면 숫자가 뛰고 판 테두리가 붉게",
+    "scene": "puzzle",
+    "file": "lastmove.js",
+    "global": "FX_lastmove",
+    "needs": [
+      "남은 수",
+      "판 사각형",
+      "2D 캔버스"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  },
+  {
+    "id": "prefabroom",
+    "ko": "손으로 만든 방 조합",
+    "en": "handmade room stitching",
+    "d": "직접 만든 방 조각을 규칙대로 이어 붙여 무작위와 디자인을 함께",
+    "scene": "rooms",
+    "file": "prefabroom.js",
+    "global": "FX_prefabroom",
+    "needs": [
+      "방 조각(문자열 줄)",
+      "타일 그리기(또는 2D 캔버스)",
+      "(선택) 시드 난수"
+    ],
+    "params": {
+      "enabled": {
+        "default": true,
+        "unit": "on"
+      }
+    }
+  }
+]

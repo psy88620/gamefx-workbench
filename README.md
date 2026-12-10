@@ -5,13 +5,15 @@
 - 바로 보기: https://psy88620.github.io/gamefx-workbench/
 - 무대 4장면: 훈련장, 무리 전투, 퍼즐, 방 생성
 - 무대 위 **그림체** 전환: 일러스트 / 도트. 도트는 [game-assets](https://github.com/psy88620/game-assets)의 CC0 그림이며, 네 장면 모두에서 보입니다
-- 메뉴의 **에셋** 탭에서 쓰인 그림을 PNG로(한 장씩 또는 ZIP으로) 받을 수 있습니다. **도트 팩**(127장, CC0)도 1·2·4배 크기로 받을 수 있습니다
+- 위쪽 **[연출 | 에셋]** 전환. 에셋 화면(`#assets`)은 game-assets 도트 655장(CC0)과 일러스트 47장의 라이브러리: 큰 미리보기, 확대, 4방향 걷기를 방향별로 재생(방향키·Space), 던전 바닥 위에서 걷기, 팔레트, 엔진별 넣는 법, PNG·시트 PNG·ZIP을 1·2·4배로 받기
+- 연출 화면의 지시문 아래 **받기**: ZIP(설정 JSON + 지시문 + 켠 연출의 실제 코드 `fxlib/` + 이펙트 그림), 설정 JSON 따로 받기, 불러오기
 
 ## 파일
 - `index.html` 화면, `data.js` 연출 목록, `core.js` 공용(캔버스·그림·소리)
 - `scene-*.js` 장면별 무대, `ui.js` 메뉴·지시문, `assets.js` 에셋 받기
 - `px.js` 도트 그림 짝(작업대 이름 → game-assets 경로). `px/`는 game-assets 팩 전체 복사본, `px-packs.js`는 그 목록(자동 생성). 갱신: `node sync-px.js ../game-assets`
 - `art/` 그림(Higgsfield로 생성). 이펙트(`fx_`)는 검은 배경이라 더하기 합성으로 씀
+- `fxlib/` 무대 연출 62개를 엔진과 상관없는 순수 JS 모듈로 뺀 것(`FX_<id>`, `create → trigger/update/draw`). `node fxlib/test.js`로 검사
 - `node check.js` 데이터 검사
 
 작업을 이어받을 때는 [handoff.md](handoff.md)를 먼저 읽으세요.
