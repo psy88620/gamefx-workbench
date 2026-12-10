@@ -33,7 +33,14 @@ function setScene(k) {
   $('#hitLab').textContent = TAP[k];
   $('#fig').setAttribute('aria-label', `${sceneName(k)} 무대. 누르면 ${TAP[k]}`);
   $('#tl').hidden = k !== 'arena';
+  renderArt();
 }
+// ── 그림체: 일러스트 / 도트 ──
+function renderArt() {
+  for (const b of $('#artsty').children) b.setAttribute('aria-pressed', b.dataset.art === artStyle);
+  $('#arthint').textContent = artStyle === 'pixel' && !PX_SCENES.includes(scene) ? `${sceneName(scene)}은 도트 그림 준비 중이라 일러스트로 보입니다` : '';
+}
+$('#artsty').onclick = e => { const b = e.target.closest('[data-art]'); if (!b) return; artStyle = b.dataset.art; save(); renderArt(); renderPrompt(); };
 $('#scenes').innerHTML = SCENES.map(([k, n]) => `<button role="tab" data-sc="${k}" aria-selected="false">${n}</button>`).join('');
 $('#scenes').onclick = e => { const b = e.target.closest('[data-sc]'); if (b) setScene(b.dataset.sc); };
 
@@ -118,6 +125,7 @@ function renderPrompt() {
   if (!ids.length) { $('#prompt').textContent = '켜 둔 연출이 없습니다'; return; }
   const [name, hint] = ENG[engine];
   let s = `아래 게임 연출을 ${name}로 구현해 줘. 연출마다 켜고 끌 수 있게 하고, 수치는 한곳의 설정값으로 빼 줘.\n${hint}\n`;
+  if (artStyle === 'pixel') s += '그림은 32×32 도트(투명 PNG, 32색 팔레트)야. 필터는 Point(최근접)로 두고 정수 배율로 키워 줘. 파티클 색도 같은 팔레트에서 골라 줘.\n';
   for (const [g, gk] of GROUPS) {
     const list = ids.filter(id => byId[id].g === g);
     if (!list.length) continue;

@@ -1,19 +1,19 @@
 /* 게임 연출 작업대 · 공통: 상태, 캔버스, 소리, 그리기 도우미, 장면 등록
-   파일 순서: data.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
+   파일 순서: data.js → px.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
 const isRange = id => LIVE[id] && LIVE[id][3] !== 'on';
 const byId = Object.fromEntries(FX.map(f => [f.id, f]));
 const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550 };
 
 // ── 상태(브라우저에 기억) ──
-let on = { ...BASE }, engine = 'unity', calm = matchMedia('(prefers-reduced-motion: reduce)').matches, scene = 'arena', auto = true;
+let on = { ...BASE }, engine = 'unity', calm = matchMedia('(prefers-reduced-motion: reduce)').matches, scene = 'arena', auto = true, artStyle = 'paint';
 try {
   const s = JSON.parse(localStorage.getItem('gamefx.v1') || 'null');
   if (s) {
     on = Object.fromEntries(Object.entries(s.on || {}).filter(([k]) => byId[k]).map(([k, v]) => [k, isRange(k) ? Math.min(LIVE[k][1], Math.max(LIVE[k][0], Number.isFinite(+v) ? +v : LIVE[k][2])) : 1]));
-    engine = s.engine || engine; calm = !!s.calm; scene = SCENES.some(x => x[0] === s.scene) ? s.scene : scene;
+    engine = s.engine || engine; calm = !!s.calm; scene = SCENES.some(x => x[0] === s.scene) ? s.scene : scene; artStyle = s.art === 'pixel' ? 'pixel' : 'paint';
   }
 } catch (e) { }
-const save = () => { try { localStorage.setItem('gamefx.v1', JSON.stringify({ on, engine, calm, scene })); } catch (e) { } };
+const save = () => { try { localStorage.setItem('gamefx.v1', JSON.stringify({ on, engine, calm, scene, art: artStyle })); } catch (e) { } };
 const val = id => on[id] == null ? 0 : (isRange(id) ? on[id] : 1);
 const calmK = () => calm ? 0.3 : 1;
 
@@ -44,18 +44,33 @@ function refract(x, y, r, k) {
 }
 
 // ── 그림(Higgsfield로 만든 배경·캐릭터). 불러오기 전에는 도형으로 그림 ──
-const ART = {};
+// 그림체가 '도트'이고 지원 장면이면 ART[이름]은 art/px의 도트 그림을 돌려줌.
+// 짝이 없는 그림(배경·타일·피격 자세 등)은 없는 것으로 보여 도형으로 대신 그림. 빛 이펙트 fx_는 그대로 씀
+const ART_PAINT = {}, ART_PX = {};
+const pxOn = () => artStyle === 'pixel' && PX_SCENES.includes(scene);
+const ART = new Proxy(ART_PAINT, { get: (t, n) => typeof n === 'string' && pxOn() && !n.startsWith('fx_') ? ART_PX[n] : t[n] });
+Object.keys(PX_SRC).forEach(n => { const im = new Image(); im.onload = () => { im._px = true; ART_PX[n] = im; }; im.src = `art/px/${n}.png`; });
+// 도트 색: 가장 가까운 팔레트 색(결과를 기억해 둠)
+const PAL_RGB = PX_PAL.map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), pxcMemo = {};
+function pxc(hex) {
+  if (pxcMemo[hex]) return pxcMemo[hex];
+  const h = hex.replace('#', ''), c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16));
+  let best = 0, bd = 1e9; PAL_RGB.forEach((p, i) => { const d = (p[0] - c[0]) ** 2 * 2 + (p[1] - c[1]) ** 2 * 4 + (p[2] - c[2]) ** 2 * 3; if (d < bd) { bd = d; best = i; } });
+  return (pxcMemo[hex] = '#' + PX_PAL[best]);
+}
 const ART_NAMES = ['bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
   'gem0', 'gem1', 'gem2', 'gem3', 'gem4', 'fx_spark', 'fx_slash', 'fx_smoke', 'fx_fire', 'fx_ice', 'fx_orb', 'fx_bolt', 'fx_ring', 'fx_steam',
   'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3', 'dm0', 'dm1', 'dm2',
   ...['brute', 'mage', 'skel', 'slime'].flatMap(k => [`en_${k}_hit`, `en_${k}_dead`])];
-ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = `art/${n}.webp`; });
+ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART_PAINT[n] = im; }; im.src = `art/${n}.webp`; });
 // 그림 한 장을 (x,y) 가운데에 긴 변 size로 그림. 없으면 false → 부른 쪽이 도형으로 대신 그림
 function spr(n, x, y, size, rot, white) {
   const im = ART[n]; if (!im) return false;
   const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
+  ctx.imageSmoothingEnabled = !im._px; // 도트는 픽셀을 흐리지 않고 그대로 키움
   if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(white ? whiteOf(im) : im, -w / 2, -h / 2, w, h); ctx.restore(); }
   else ctx.drawImage(white ? whiteOf(im) : im, x - w / 2, y - h / 2, w, h);
+  ctx.imageSmoothingEnabled = true;
   return true;
 }
 // 빛 이펙트(검은 바탕 그림)는 더하기 합성으로

@@ -1,0 +1,1 @@
+art/px/*.png: game-assets (https://github.com/psy88620/game-assets), CC0 1.0 퍼블릭 도메인.

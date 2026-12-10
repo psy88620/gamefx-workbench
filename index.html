@@ -36,7 +36,9 @@ button,select,input{font:inherit;color:inherit}
 .stagebox{width:100%;max-width:calc((100vh - 52px - 32px - 36px - 44px - 52px - 236px - 48px)*1.778);margin:0 auto}
 .tabs{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--s2);border:1px solid var(--hl);width:max-content;max-width:100%;overflow-x:auto}
 .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--t2);cursor:pointer;font-size:13px;white-space:nowrap}
-.tabs button[aria-selected=true]{background:var(--s3);color:var(--t1)}
+.tabs button[aria-selected=true],.tabs button[aria-pressed=true]{background:var(--s3);color:var(--t1)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.srow .hint{color:var(--t3);font-size:12px}
 .fig{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0d1640;cursor:pointer;touch-action:manipulation;border:1px solid var(--hl);margin-top:12px}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
@@ -153,7 +155,11 @@ body{overflow:auto}
 
   <section class="stage" aria-label="무대">
     <div class="stagebox">
-      <div class="tabs" id="scenes" role="tablist" aria-label="장면"></div>
+      <div class="srow">
+        <div class="tabs" id="scenes" role="tablist" aria-label="장면"></div>
+        <div class="tabs" id="artsty" role="group" aria-label="그림체"><button data-art="paint" aria-pressed="true">일러스트</button><button data-art="pixel" aria-pressed="false" title="game-assets의 32px 도트 그림 (CC0)">도트</button></div>
+        <span class="hint" id="arthint"></span>
+      </div>
       <div class="fig" id="fig" role="button" tabindex="0" aria-label="연출이 적용된 무대"><canvas id="cv"></canvas></div>
       <div class="tr">
         <button class="b pri" id="hitBtn"><span id="hitLab">한 번 베기</span> <kbd>Space</kbd></button>
@@ -198,6 +204,7 @@ body{overflow:auto}
 
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="data.js"></script>
+<script src="px.js"></script>
 <script src="core.js"></script>
 <script src="scene-arena.js"></script>
 <script src="scene-horde.js"></script>

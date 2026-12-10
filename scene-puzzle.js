@@ -53,7 +53,8 @@ function draw() {
   const warn = val('lastmove') && moves <= 3, pulse = warn ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
   ctx.fillStyle = '#1b2250'; rr(OX - 12, OY - 12, CW * S + 24, CH * S + 24, 14);
   // 판: 돌바닥 칸을 어둡게 깔아 보석이 돋보이게
-  if (ART.tl_floor) { ctx.save(); ctx.globalAlpha = 0.55; for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) ctx.drawImage(ART.tl_floor, OX + x * S + 1, OY + y * S + 1, S - 2, S - 2); ctx.restore(); }
+  if (pxOn()) { for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) { ctx.fillStyle = '#' + PX_PAL[(x + y) % 2 ? 0 : 1]; ctx.fillRect(OX + x * S + 2, OY + y * S + 2, S - 4, S - 4); } }
+  else if (ART.tl_floor) { ctx.save(); ctx.globalAlpha = 0.55; for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) ctx.drawImage(ART.tl_floor, OX + x * S + 1, OY + y * S + 1, S - 2, S - 2); ctx.restore(); }
   if (warn) { ctx.strokeStyle = `rgba(255,59,92,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX - 12, OY - 12, CW * S + 24, CH * S + 24, 14); ctx.stroke(); }
   if (rewindT > 0 && !calm) ctx.filter = `hue-rotate(${(0.6 - rewindT) * 300}deg) saturate(.5)`;
   for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) {
@@ -61,7 +62,7 @@ function draw() {
     let px = OX + x * S, py = OY + y * S + c.dy;
     if (swap) { const u = 1 - swap.t / 0.2, [a, b] = [swap.a, swap.b]; if (a[0] === x && a[1] === y) { px += (b[0] - a[0]) * S * u; py += (b[1] - a[1]) * S * u; } if (b[0] === x && b[1] === y) { px += (a[0] - b[0]) * S * u; py += (a[1] - b[1]) * S * u; } }
     if (rewindT > 0) { px += Math.sin(time * 60 + y) * 3; }
-    if (!spr('gem' + c.c, px + S / 2, py + S / 2, S - 8)) { ctx.fillStyle = COL[c.c]; rr(px + 5, py + 5, S - 10, S - 10, 10); ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(px + 10, py + 9, S - 24, 8, 4); }
+    if (!spr('gem' + c.c, px + S / 2, py + S / 2, pxOn() ? 48 : S - 8)) { ctx.fillStyle = COL[c.c]; rr(px + 5, py + 5, S - 10, S - 10, 10); ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(px + 10, py + 9, S - 24, 8, 4); }
   }
   ctx.filter = 'none';
   pops.forEach(p => { const u = p.t / 0.35; if (glow('fx_spark', p.x, p.y, 30 + 60 * u, 1 - u, p.x + u)) return; ctx.strokeStyle = p.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 26 * u, 0, 7); ctx.stroke(); }); ctx.globalAlpha = 1;

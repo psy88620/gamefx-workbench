@@ -4,11 +4,13 @@
 
 - 바로 보기: https://psy88620.github.io/gamefx-workbench/
 - 무대 4장면: 훈련장, 무리 전투, 퍼즐, 방 생성
+- 무대 위 **그림체** 전환: 일러스트 / 도트. 도트는 [game-assets](https://github.com/psy88620/game-assets)의 32px CC0 그림이며, 지금은 무리 전투와 퍼즐에서 보입니다
 - 메뉴의 **에셋** 탭에서 쓰인 그림을 PNG로(한 장씩 또는 ZIP으로) 받을 수 있습니다
 
 ## 파일
 - `index.html` 화면, `data.js` 연출 목록, `core.js` 공용(캔버스·그림·소리)
 - `scene-*.js` 장면별 무대, `ui.js` 메뉴·지시문, `assets.js` 에셋 받기
+- `px.js` 도트 그림 짝(작업대 이름 → game-assets 경로), `art/px/` 복사본. 갱신: `node sync-px.js ../game-assets`
 - `art/` 그림(Higgsfield로 생성). 이펙트(`fx_`)는 검은 배경이라 더하기 합성으로 씀
 - `node check.js` 데이터 검사
 
