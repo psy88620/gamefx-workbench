@@ -3,10 +3,14 @@
 let mode = 'fx';
 
 // ── 이름표 ──
-const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
-const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'tiles', 'backgrounds', 'paint'];
-const CHAR_KO = { archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
-const GLAB = { windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
+const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', buildings: '건물', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
+const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'buildings', 'tiles', 'backgrounds', 'paint'];
+const CHAR_KO = { merchant_woman: '여자 상인', fortune_teller: '점술가', training_master: '훈련장 마스터', village_boy: '꼬마(남)', village_girl: '꼬마(여)', innkeeper: '여관 주인', bartender: '주점 주인', healer: '치유사', librarian: '사서',
+  village_chief: '촌장', town_guard: '경비병', guild_clerk: '길드 접수원', banker: '은행원', stable_keeper: '마구간지기', grandma: '할머니', grandpa: '할아버지', bard: '음유시인', fisherman: '어부', flower_girl: '꽃 파는 소녀', peddler: '떠돌이 상인',
+  cat: '고양이', dog: '개', chicken: '닭', cow: '소', horse: '말', sheep: '양', pig: '돼지',
+  archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
+const GLAB = { villagers: '주민', animals: '동물', town: '마을', landmarks: '명소', town_night: '마을 (밤)', landmarks_night: '명소 (밤)', crop_wheat: '밀 자라기', crop_carrot: '당근 자라기', tree_seasons: '사계절 나무', emotes: '표정 말풍선', road: '돌길 오토타일', village: '마을',
+  windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
   slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰',
   meteor: '운석 낙하', tornado: '회오리', earth_spikes: '바위 가시', water_splash: '물보라', holy_pillar: '빛기둥', dark_vortex: '어둠 소용돌이', magic_circle: '마법진', summon_portal: '소환문',
   critical_hit: '치명타', cross_slash: '십자 베기', sword_wave: '검기', thunder_slam: '번개 강타', shield_bubble: '보호막', poison_cloud: '독구름', frost_nova: '서리 폭발', flame_pillar: '불기둥',
@@ -18,10 +22,10 @@ const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른
 const vsel = { walk4: 'down', combat: 'idle' };
 // 움직이는 묶음의 짧은 이름(고정 그림 옆에 놓일 때)
 const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
-  potion_bubble: '물약 보글보글', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물' };
+  potion_bubble: '물약 보글보글', lamp_light: '가로등 켜짐', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물' };
 // 움직이는 묶음 → 그 고정 그림(라이브러리에서 고정 그림 바로 뒤에 놓음). _walk4·_combat은 캐릭터 이름으로 찾음
 const ANIM_BASE = { coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
-  chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };
+  chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', lamp_light: 'objects/town/lamp_post', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };
 const AGROUPS = [['bg', '배경', /^(bg|ground)$/], ['ch', '캐릭터', /^(knight|kn\d|dummy|sword)$/], ['en', '적', /^en_/], ['fx', '이펙트', /^fx_/],
   ['it', '아이템', /^it_/], ['gm', '퍼즐 보석', /^gem/], ['tl', '방 타일', /^tl_/]];
 const PX_USED = {}; Object.entries(PX_SRC).forEach(([n, rel]) => { PX_USED[rel] = n; });
@@ -40,7 +44,9 @@ for (const p of PX_PACKS) {
   // 영웅·주민 묶음은 둘로 나눠 영웅(기사·궁수·마법사·도적·사제·야만전사)을 위에, 주민(대장장이·농부·상인)을 아래에. 순서는 pack.py HERO_ORDER
   const hi = gs.findIndex(g => g.name === 'heroes');
   if (hi >= 0) { const h = gs[hi], V = ['blacksmith', 'farmer', 'merchant'];
-    gs.splice(hi, 1, { ...h, lab: '영웅', frames: h.frames.filter(f => !V.includes(f.nm)) }, { ...h, key: 'characters/villagers', name: 'villagers', lab: '주민', frames: h.frames.filter(f => V.includes(f.nm)) }); }
+    const town = h.frames.filter(f => V.includes(f.nm)), vi = gs.findIndex(g => g.name === 'villagers');   // 마을 주민 묶음이 있으면 그 앞에 붙임
+    if (vi >= 0) gs[vi] = { ...gs[vi], frames: [...town, ...gs[vi].frames] };
+    gs.splice(hi, 1, { ...h, lab: '영웅', frames: h.frames.filter(f => !V.includes(f.nm)) }, ...(vi >= 0 ? [] : [{ ...h, key: 'characters/villagers', name: 'villagers', lab: '주민', frames: town }])); }
   gs.sort((a, b) => a.anim - b.anim);   // 낱장 묶음 먼저(움직이는 묶음은 대개 고정 그림 옆으로 감)
   LIB.push(...gs);
 }
