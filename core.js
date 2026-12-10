@@ -77,8 +77,33 @@ function spr(n, x, y, size, rot, white) {
   ctx.imageSmoothingEnabled = sm;
   return true;
 }
-// 빛 이펙트(검은 바탕 그림)는 더하기 합성으로
+// 도트 낱장을 경로로 바로(game-assets 경로, 예: 'characters/orc_walk4/orc_down_1'). 처음 부를 때 불러 두고 다 오면 그림을 돌려줌
+const PXI = {};
+function pxi(rel) { let im = PXI[rel]; if (!im) { im = PXI[rel] = new Image(); im._px = true; im.src = pxUrl(rel); } return im.complete && im.naturalWidth ? im : null; }
+// 도트 캐릭터 한 장: (x, y)가 그림 가운데, size = 32px 칸이 차지할 크기, flip이면 좌우 뒤집기(전투 그림은 오른쪽을 봄)
+function sprPx(rel, x, y, size, flip, white) {
+  const im = pxi(rel); if (!im) return false;
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(white ? whiteOf(im) : im, -size / 2, -size / 2, size, size); ctx.restore(); ctx.imageSmoothingEnabled = sm; return true;
+}
+// 도트 그림체에서 빛 이펙트 대신 쓰는 도트 이펙트(game-assets effects, 4프레임)
+// [이름, 진행 방식, 크기 비율]  진행: 'fade' = 흐려지는 정도(1 - alpha)로 프레임을 고름(한 번 재생), 'loop' = 시간으로 반복
+const PXFX = { fx_spark: ['hit_spark', 'fade', 0.9], fx_ring: ['shockwave', 'fade', 0.8], fx_smoke: ['smoke', 'fade', 0.85], fx_steam: ['smoke', 'fade', 0.85],
+  fx_slash: ['slash', 'loop', 0.9], fx_fire: ['fireball', 'loop', 0.8], fx_ice: ['ice_shard', 'loop', 0.75], fx_orb: ['magic_orb', 'loop', 1.1], fx_bolt: ['lightning_ball', 'loop', 1.1] };
+function pxGlow(n, x, y, size, alpha, rot) {
+  const [nm, how, k] = PXFX[n], fr = how === 'fade' ? Math.min(3, Math.floor((1 - Math.max(0, Math.min(1, alpha))) * 4)) : Math.floor(performance.now() / 83 + Math.abs(x + y) * 0.05) % 4;
+  const im = pxi(`effects/${nm}/${nm}_${fr + 1}`); if (!im) return false;
+  // 빛 그림은 둘레가 검은 여백이라 크게 잡혀 있음: 도트는 k배로 줄이고 32px의 정수배 근처로
+  const s = Math.max(16, Math.round(size * k / 16) * 16), a = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
+  ctx.globalAlpha = a * Math.min(1, alpha * 1.6); ctx.imageSmoothingEnabled = false;
+  // 불·얼음은 방향이 없으면 위로 솟게(그림은 오른쪽으로 날아가는 모양), 퍼지는 이펙트는 돌리지 않음
+  const r = how === 'fade' ? 0 : rot !== undefined ? rot : (n === 'fx_fire' || n === 'fx_ice') ? -Math.PI / 2 : 0;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (r) ctx.rotate(r); ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore();
+  ctx.globalAlpha = a; ctx.imageSmoothingEnabled = sm; return true;
+}
+// 빛 이펙트(검은 바탕 그림)는 더하기 합성으로. 도트 그림체면 도트 이펙트로 바꿔 그림
 function glow(n, x, y, size, alpha, rot) {
+  if (pxOn() && PXFX[n] && pxGlow(n, x, y, size, alpha, rot)) return true;
   if (!ART[n]) return false;
   const op = ctx.globalCompositeOperation, a = ctx.globalAlpha;
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * Math.max(0, Math.min(1, alpha));

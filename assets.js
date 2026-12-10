@@ -6,10 +6,18 @@ let mode = 'fx';
 const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
 const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'tiles', 'backgrounds', 'paint'];
 const CHAR_KO = { archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
-const GLAB = { heroes: '영웅·주민', knight_walk: '기사 걷기 (옆)', knight_attack: '기사 공격', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
+const GLAB = { windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅·주민', knight_walk: '기사 걷기 (옆)', knight_attack: '기사 공격', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
   slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰' };
 const LOOP_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
-const DIRS = [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']];
+// 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
+const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
+const vsel = { walk4: 'down', combat: 'idle' };
+// 움직이는 묶음의 짧은 이름(고정 그림 옆에 놓일 때)
+const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', knight_walk: '옆 걷기', knight_attack: '공격 (옆)', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
+  potion_bubble: '물약 보글보글', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물' };
+// 움직이는 묶음 → 그 고정 그림(라이브러리에서 고정 그림 바로 뒤에 놓음). _walk4·_combat은 캐릭터 이름으로 찾음
+const ANIM_BASE = { knight_walk: 'characters/heroes/knight', knight_attack: 'characters/heroes/knight', coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
+  chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };
 const AGROUPS = [['bg', '배경', /^(bg|ground)$/], ['ch', '캐릭터', /^(knight|kn\d|dummy|sword)$/], ['en', '적', /^en_/], ['fx', '이펙트', /^fx_/],
   ['it', '아이템', /^it_/], ['gm', '퍼즐 보석', /^gem/], ['tl', '방 타일', /^tl_/]];
 const PX_USED = {}; Object.entries(PX_SRC).forEach(([n, rel]) => { PX_USED[rel] = n; });
@@ -19,12 +27,13 @@ const fname = rel => rel.split('/').pop();
 const LIB = [];
 for (const p of PX_PACKS) {
   const gs = p.groups.map(g => {
-    const w4 = g.name.endsWith('_walk4'), who = g.name.replace(/_walk4$/, '');
-    return { key: `${p.name}/${g.name}`, pack: p.name, name: g.name, px: true, anim: g.animation, dirs: w4, size: p.size,
-      lab: w4 ? `${CHAR_KO[who] || who} 4방향 걷기` : (GLAB[g.name] || g.name), fx: p.name === 'effects',
+    const kind = (g.name.match(/_(walk4|combat)$/) || [])[1] || null, who = g.name.replace(/_(walk4|combat)$/, '');
+    const short = ANIM_LAB[kind || g.name] || GLAB[g.name] || g.name;
+    return { key: `${p.name}/${g.name}`, pack: p.name, name: g.name, px: true, anim: g.animation, kind, opts: OPTS[kind] || null, who, short, size: p.size,
+      lab: kind ? `${CHAR_KO[who] || who} ${short}` : g.animation && ANIM_LAB[g.name] ? ANIM_LAB[g.name] : (GLAB[g.name] || g.name), fx: p.name === 'effects',
       frames: g.files.map(rel => ({ rel, src: pxUrl(rel), nm: fname(rel) })) };
   });
-  gs.sort((a, b) => (a.anim - b.anim) || (a.dirs - b.dirs));   // 낱장 묶음 먼저, 그다음 애니메이션, 4방향 걷기는 끝
+  gs.sort((a, b) => a.anim - b.anim);   // 낱장 묶음 먼저(움직이는 묶음은 대개 고정 그림 옆으로 감)
   LIB.push(...gs);
 }
 for (const [, gname, re] of AGROUPS) {
@@ -33,10 +42,18 @@ for (const [, gname, re] of AGROUPS) {
     frames: ns.map(n => ({ rel: n, src: `art/${n}.webp`, nm: n, paint: n })) });
 }
 LIB.sort((a, b) => PACK_ORDER.indexOf(a.pack) - PACK_ORDER.indexOf(b.pack));   // 안정 정렬: 팩 안 순서는 그대로
+// 고정 그림 ↔ 움직이는 묶음 짝짓기: frame.kids = [묶음 번호], group.base = 고정 그림
+{ const byRel = {}, byChar = {};
+  LIB.forEach(g => { if (!g.anim && g.px) g.frames.forEach(f => { byRel[f.rel] = f; if (g.pack === 'characters') byChar[f.nm] = byChar[f.nm] || f; }); });
+  LIB.forEach((g, gi) => { if (!g.anim) return; const f = g.kind ? byChar[g.who] : byRel[ANIM_BASE[g.name]]; if (f) { g.base = f; (f.kids = f.kids || []).push(gi); } });
+  // 캐릭터 묶음 안에서 짝: 걷기4 → 전투 → 옛 옆모습 순
+  const rank = g => g.kind === 'walk4' ? 0 : g.kind === 'combat' ? 1 : 2;
+  Object.values(byRel).forEach(f => f.kids && f.kids.sort((a, b) => rank(LIB[a]) - rank(LIB[b]))); }
+const nameKo = f => CHAR_KO[f.nm] || f.nm;
 const pxCount = LIB.filter(g => g.px).reduce((a, g) => a + g.frames.length, 0);
 const paintCount = LIB.filter(g => !g.px).reduce((a, g) => a + g.frames.length, 0);
 
-let apack = 'all', cur = { g: 0, i: 0 }, vdir = 'down', vplay = true, vfps = 8, vzoom = 'fit', vbg = 'check', pxScale = 1;
+let apack = 'all', cur = { g: 0, i: 0 }, vplay = true, vfps = 8, vzoom = 'fit', vbg = 'check', pxScale = 1;
 { const i = LIB.findIndex(g => g.key === 'characters/knight_walk4'); if (i >= 0) cur.g = i; }
 
 // ── 그림 캐시 ──
@@ -46,7 +63,7 @@ const loaded = im => im.complete && im.naturalWidth > 0;
 const imgReady = src => new Promise((ok, no) => { const im = imgOf(src); if (loaded(im)) return ok(im); im.addEventListener('load', () => ok(im), { once: true }); im.addEventListener('error', () => no(new Error('그림을 읽지 못함')), { once: true }); });
 
 // 지금 보여 줄 프레임들: 4방향이면 고른 방향만
-const seq = (g = LIB[cur.g]) => g.dirs ? g.frames.filter(f => f.nm.includes(`_${vdir}_`)) : g.frames;
+const seq = (g = LIB[cur.g]) => g.opts ? g.frames.filter(f => f.nm.includes(`_${vsel[g.kind]}_`)) : g.frames;
 
 // ── 화면 전환 ──
 function setMode(m) {
@@ -63,34 +80,47 @@ $('#mode').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && 
 // ── 오른쪽: 라이브러리 ──
 function matches(g, f, q) {
   if (!q) return true;
-  const hay = (g.lab + ' ' + g.name + ' ' + (PACKLAB[g.pack] || '') + (g.anim ? ' 애니메이션' : '') + (f ? ' ' + f.nm : g.frames.map(x => x.nm).join(' '))).toLowerCase();
+  const hay = (g.lab + ' ' + g.name + ' ' + (PACKLAB[g.pack] || '') + (g.anim ? ' 애니메이션 움직임' : '') + (f ? ' ' + f.nm + ' ' + nameKo(f) : g.frames.map(x => x.nm).join(' '))).toLowerCase();
   return hay.includes(q);
 }
+// 보이는 것: 고정 그림은 자기나 딸린 움직임이 찾는 말에 맞으면, 움직이는 묶음은 자기나 고정 그림이 맞으면
 function visibleGroups() {
   const q = $('#aq').value.trim().toLowerCase();
-  return LIB.map((g, gi) => ({ g, gi, fs: g.anim ? (matches(g, null, q) ? [0] : []) : g.frames.map((f, i) => i).filter(i => matches(g, g.frames[i], q)) }))
-    .filter(x => (apack === 'all' || x.g.pack === apack) && x.fs.length);
+  const famHit = (g, f) => matches(g, f, q) || (f.kids || []).some(k => matches(LIB[k], null, q));
+  const out = LIB.map((g, gi) => ({ g, gi, fs: g.anim ? (matches(g, null, q) ? [0] : []) : g.frames.map((f, i) => i).filter(i => famHit(g, g.frames[i])) }))
+    .filter(x => apack === 'all' || x.g.pack === apack);
+  const shownBase = new Set(); out.forEach(x => !x.g.anim && x.fs.forEach(i => shownBase.add(x.g.frames[i])));
+  out.forEach(x => { if (x.g.anim && x.g.base && shownBase.has(x.g.base)) x.fs = [0]; });
+  return out.filter(x => x.fs.length);
 }
 function renderLib() {
   const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)])];
   $('#anav').innerHTML = nav.map(([k, n, c]) => `<button class="ni" data-p="${k}" aria-current="${apack === k}">${n} <i>${c}</i></button>`).join('');
   $('#aK').innerHTML = [1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('');
-  const vis = visibleGroups();
+  const vis = visibleGroups(), shown = new Set(vis.map(x => x.gi));
   $('#alt').textContent = apack === 'all' ? '전체' : PACKLAB[apack];
   $('#alc').textContent = vis.reduce((a, x) => a + (x.g.anim ? x.g.frames.length : x.fs.length), 0) + '장';
-  let lastPack = '';
-  $('#alist').innerHTML = vis.length ? vis.map(({ g, gi, fs }) => {
-    const head = (apack === 'all' && g.pack !== lastPack ? `<h3 class="ag">${PACKLAB[g.pack]}</h3>` : '');
+  const animCard = (g, gi, lab) => `<button class="ac mv" data-g="${gi}" data-i="0" aria-current="${cur.g === gi}" title="${esc(g.lab)} · ${g.frames.length}프레임"><img src="${g.frames[0].src}" alt="" loading="lazy"><i class="cnt">${g.kind === 'walk4' ? '4방향' : g.kind === 'combat' ? '4동작' : g.frames.length + 'f'}</i><span>${esc(lab)}</span></button>`;
+  const stillCard = (g, gi, i) => { const f = g.frames[i], u = PX_USED[f.rel];
+    return `<button class="ac${g.px ? '' : f.nm.startsWith('fx_') ? ' dk' : ''}" data-g="${gi}" data-i="${i}" aria-current="${cur.g === gi && cur.i === i}" title="${f.nm}.png${u ? ' · 도트 무대에서 씀' : ''}"><img src="${f.src}" alt="" loading="lazy">${u ? '<i class="use">무대</i>' : ''}<span>${esc(nameKo(f))}</span></button>`; };
+  let out = '', open = '', lastPack = '';
+  const grid = cls => { if (open !== cls) { if (open) out += '</div>'; out += `<div class="agrid${cls}">`; open = cls; } };
+  const close = () => { if (open) out += '</div>'; open = ''; };
+  for (const { g, gi, fs } of vis) {
+    if (g.anim && g.base && vis.some(x => !x.g.anim && x.fs.some(i => x.g.frames[i] === g.base))) continue;   // 고정 그림 옆에서 그림
+    if (apack === 'all' && g.pack !== lastPack) { close(); out += `<h3 class="ag">${PACKLAB[g.pack]}</h3>`; }
     lastPack = g.pack;
-    if (g.anim) {
-      const f = g.frames[0], on = cur.g === gi;
-      return head + `<div class="agrid${g.px ? ' px' : ''}" style="padding-top:4px"><button class="ac" data-g="${gi}" data-i="0" aria-current="${on}" title="${esc(g.lab)} · ${g.frames.length}프레임"><img src="${f.src}" alt="" loading="lazy"><i class="cnt">${g.dirs ? '4방향' : g.frames.length + 'f'}</i><span>${esc(g.lab)}</span></button></div>`;
+    if (g.anim) { grid(' px'); out += animCard(g, gi, g.lab); continue; }
+    close(); out += `<h4 class="ag2">${esc(g.lab)} <i>${fs.length}</i></h4>`;
+    for (const i of fs) {
+      const f = g.frames[i], kids = (f.kids || []).filter(k => shown.has(k));
+      if (!kids.length) { grid(g.px ? ' px' : ''); out += stillCard(g, gi, i); continue; }
+      close(); out += `<div class="agrid px fam">` + stillCard(g, gi, i) + kids.map(k => animCard(LIB[k], k, LIB[k].short)).join('') + '</div>';
     }
-    return head + `<h4 class="ag2">${esc(g.lab)} <i>${fs.length}</i></h4><div class="agrid${g.px ? ' px' : ''}">` + fs.map(i => {
-      const f = g.frames[i], u = PX_USED[f.rel];
-      return `<button class="ac${g.px ? '' : f.nm.startsWith('fx_') ? ' dk' : ''}" data-g="${gi}" data-i="${i}" aria-current="${cur.g === gi && cur.i === i}" title="${f.nm}.png${u ? ' · 도트 무대에서 씀' : ''}"><img src="${f.src}" alt="" loading="lazy">${u ? '<i class="use">무대</i>' : ''}<span>${f.nm}</span></button>`;
-    }).join('') + '</div>';
-  }).join('').replace(/<\/div><div class="agrid( px)?" style="padding-top:4px">/g, '') : '<p class="none" style="padding:24px 16px">찾는 에셋이 없습니다</p>';
+    close();
+  }
+  close();
+  $('#alist').innerHTML = out || '<p class="none" style="padding:24px 16px">찾는 에셋이 없습니다</p>';
 }
 $('#aq').oninput = renderLib;
 $('#anav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { apack = b.dataset.p; renderLib(); $('#alist').scrollTop = 0; } };
@@ -113,8 +143,9 @@ function renderView() {
   $('#vZoom').innerHTML = (g.px ? [['fit', '맞춤'], [1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']] : [['fit', '맞춤'], [1, '원본']]).map(([k, n]) => `<button data-z="${k}" aria-pressed="${String(vzoom) === String(k)}">${n}</button>`).join('');
   $('#vBg').innerHTML = [['check', '체크'], ['dark', '어둡게'], ['light', '밝게'], ...(g.px && !g.fx ? [['floor', '던전 바닥']] : []), ...(g.fx || !g.px ? [['night', '밤 하늘']] : [])].map(([k, n]) => `<button data-bg="${k}" aria-pressed="${vbg === k}">${n}</button>`).join('');
   if (!$('#vBg').querySelector(`[data-bg="${vbg}"]`)) { vbg = 'check'; $('#vBg').firstChild.setAttribute('aria-pressed', 'true'); }
-  $('#vDir').hidden = !g.dirs;
-  $('#vDir').innerHTML = DIRS.map(([k, n]) => `<button data-d="${k}" aria-pressed="${vdir === k}">${n}</button>`).join('');
+  $('#vDir').hidden = !g.opts;
+  $('#vDir').setAttribute('aria-label', g.kind === 'combat' ? '동작' : '방향');
+  $('#vDir').innerHTML = (g.opts || []).map(([k, n]) => `<button data-d="${k}" aria-pressed="${vsel[g.kind] === k}">${n}</button>`).join('');
   $('#vPlay').hidden = $('#vFps').parentNode.hidden = !g.anim;
   $('#vPlay').setAttribute('aria-pressed', vplay);
   const s = seq(g);
@@ -125,7 +156,7 @@ function renderView() {
 }
 $('#vZoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; vzoom = b.dataset.z === 'fit' ? 'fit' : +b.dataset.z; for (const x of $('#vZoom').children) x.setAttribute('aria-pressed', x === b); };
 $('#vBg').onclick = e => { const b = e.target.closest('[data-bg]'); if (!b) return; vbg = b.dataset.bg; for (const x of $('#vBg').children) x.setAttribute('aria-pressed', x === b); };
-$('#vDir').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; vdir = b.dataset.d; renderView(); };
+$('#vDir').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; vsel[LIB[cur.g].kind] = b.dataset.d; renderView(); };
 const togglePlay = () => { vplay = !vplay; $('#vPlay').setAttribute('aria-pressed', vplay); vt0 = performance.now(); };
 $('#vPlay').onclick = togglePlay;
 $('#vFps').oninput = e => { vfps = +e.target.value; $('#vFpsV').textContent = vfps + 'fps'; };
@@ -134,7 +165,8 @@ addEventListener('keydown', e => {
   if (mode !== 'as' || e.target.closest('input,select,textarea,button')) return;
   const g = LIB[cur.g];
   if (e.code === 'Space' && g.anim) { e.preventDefault(); togglePlay(); }
-  if (g.dirs) { const d = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' }[e.key]; if (d) { e.preventDefault(); vdir = d; renderView(); } }
+  if (g.kind === 'walk4') { const d = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' }[e.key]; if (d) { e.preventDefault(); vsel.walk4 = d; renderView(); } }
+  if (g.kind === 'combat' && /^[1-4]$/.test(e.key)) { vsel.combat = OPTS.combat[+e.key - 1][0]; renderView(); }
 });
 
 // 재생 중이면 지금 프레임, 아니면 고른 프레임
@@ -147,7 +179,7 @@ function shownFrame(now) {
     return k < s.length ? s[k] : null;
   }
   const f = g.frames[cur.i] || g.frames[0];
-  return g.dirs && !s.includes(f) ? s[0] : f;
+  return g.opts && !s.includes(f) ? s[0] : f;
 }
 const CHECK = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.fillStyle = '#21242e'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#2a2d38'; x.fillRect(0, 0, 8, 8); x.fillRect(8, 8, 8, 8); return c; })();
 function vloop(now) {
@@ -172,7 +204,7 @@ function vloop(now) {
     vx.fillStyle = '#1a1420'; vx.fillRect(0, 0, W, H);
     if (loaded(t)) {
       // 걷는 중이면 바닥이 반대로 흐른다: 제자리에서 걸어가는 것처럼 보이게
-      const mv = g.dirs && vplay ? (now / 1000) * vfps * 2 * k : 0, d = { down: [0, -1], up: [0, 1], left: [1, 0], right: [-1, 0] }[vdir];
+      const mv = g.kind === 'walk4' && vplay ? (now / 1000) * vfps * 2 * k : 0, d = { down: [0, -1], up: [0, 1], left: [1, 0], right: [-1, 0] }[vsel.walk4];
       const ox = ((x0 + d[0] * mv) % T + T) % T - T, oy = ((y0 + ih * k + d[1] * mv) % T + T) % T - T;
       for (let y = oy; y < H; y += T) for (let x = ox; x < W; x += T) vx.drawImage(t, x, y, T, T);
     }
@@ -200,7 +232,8 @@ function renderPal() {
   } catch (e) { /* 파일로 열면 픽셀을 못 읽을 수 있음: 팔레트 표시만 생략 */ }
   $('#vPal').innerHTML = PX_PAL.map(h => '#' + h.replace('#', '').toLowerCase()).map(h => `<i class="${used.has(h) ? 'u' : ''}" style="background:${h}" title="${h}"></i>`).join('');
   $('#vPalN').textContent = used.size ? `32색 중 ${used.size}색` : '32색';
-  $('#vTip').textContent = g.dirs ? '방향키로 방향을, Space로 재생을 바꿉니다. 시트는 위에서부터 아래·왼쪽·오른쪽·위 줄, 줄마다 4프레임입니다.'
+  $('#vTip').textContent = g.kind === 'walk4' ? '방향키로 방향을, Space로 재생을 바꿉니다. 시트는 위에서부터 아래·왼쪽·오른쪽·위 줄, 줄마다 4프레임입니다.'
+    : g.kind === 'combat' ? '숫자 1~4로 동작(대기·공격·피격·쓰러짐)을 고릅니다. 오른쪽을 보는 그림이라 왼쪽은 좌우로 뒤집어 쓰세요. 대기만 반복, 나머지는 한 번 재생합니다.'
     : g.fx ? (LOOP_FX.includes(g.name) ? '날아가는 동안 반복 재생하는 투사체입니다. 오른쪽을 보고 있으니 다른 방향은 회전하거나 뒤집어 쓰세요.' : '한 번 재생하고 사라지는 이펙트입니다. 투명 PNG라 그냥 위에 겹치면 됩니다.')
     : g.anim ? '프레임을 누르면 그 프레임에서 멈춥니다.' : '모든 도트 에셋은 같은 32색 팔레트를 씁니다. 섞어 써도 색이 어긋나지 않습니다.';
 }
@@ -216,7 +249,7 @@ const HOW = {
 function renderHow() {
   const g = LIB[cur.g];
   let s = g.px ? HOW[engine](g.size * pxScale) : (g.frames[cur.i]?.nm.startsWith('fx_') ? '검은 배경 이펙트: 머티리얼/블렌드를 Additive(더하기)로.\n나머지: 투명 PNG 그대로, 필터는 Bilinear.' : '투명 PNG 그대로 쓰면 됩니다. 필터는 Bilinear.');
-  if (g.anim) s += `\n\n권장 속도: ${vfps}fps` + (g.dirs ? `\n방향 줄 순서: 아래(0~3) 왼쪽(4~7) 오른쪽(8~11) 위(12~15)` : '') + (g.fx && !LOOP_FX.includes(g.name) ? '\n반복 끔(한 번 재생 후 제거)' : '');
+  if (g.anim) s += `\n\n권장 속도: ${vfps}fps` + (g.kind === 'walk4' ? `\n방향 줄 순서: 아래(0~3) 왼쪽(4~7) 오른쪽(8~11) 위(12~15)` : g.kind === 'combat' ? `\n동작 줄 순서: 대기(0~3, 반복) 공격(4~7) 피격(8~11) 쓰러짐(12~15, 마지막 프레임에서 멈춤)` : '') + (g.fx && !LOOP_FX.includes(g.name) ? '\n반복 끔(한 번 재생 후 제거)' : '');
   $('#vHow').textContent = `[${ENG[engine][0]}]\n` + s;
 }
 
@@ -230,7 +263,7 @@ async function framePng(f, k) {
 }
 async function sheetPng(g, k) {
   const ims = await Promise.all(g.frames.map(f => imgReady(f.src))), w = ims[0].naturalWidth * k, h = ims[0].naturalHeight * k;
-  const cols = g.dirs || g.frames.length > 8 ? 4 : g.frames.length, rows = Math.ceil(g.frames.length / cols);
+  const cols = g.opts || g.frames.length > 8 ? 4 : g.frames.length, rows = Math.ceil(g.frames.length / cols);
   const c = document.createElement('canvas'); c.width = cols * w; c.height = rows * h;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   ims.forEach((im, i) => x.drawImage(im, (i % cols) * w, Math.floor(i / cols) * h, w, h));
