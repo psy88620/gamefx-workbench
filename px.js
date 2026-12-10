@@ -29,4 +29,6 @@ var PX_SCENES = ['arena', 'horde', 'puzzle', 'rooms'];
 // 32색 팔레트(game-assets/palette.hex)
 var PX_PAL = ['1a1420', '3b2d3f', '5a5866', '8a8a96', 'c2c3cc', 'f4f1e8', '4a2c22', '7a4a2e', 'a8703f', 'd4a066', '6e1a25', 'b52a32', 'e8524a', 'e8863a', 'f2c14e', 'fff0a0',
   '1f4d2c', '2f8a3a', '6cc04a', 'b8e070', '1e5a55', '3aa59a', '1d2b6e', '2f5fd0', '5fb0f0', 'a8e4f8', '3e2266', '7a3ec0', 'c890f0', 'f0b8a0', 'c26a5a', 'e07a9a'];
+// 도트 그림 주소. 아티팩트판은 파일 수 제한(512) 때문에 px-data.js(data URI 묶음)를 함께 실어 그걸 먼저 씀
+var pxUrl = function (rel) { return (typeof PX_DATA !== 'undefined' && PX_DATA[rel]) || 'px/' + rel + '.png'; };
 if (typeof module !== 'undefined') module.exports = { PX_SRC: PX_SRC, PX_SCENES: PX_SCENES, PX_PAL: PX_PAL };

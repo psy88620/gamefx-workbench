@@ -94,9 +94,12 @@
    - 백그라운드 탭은 rAF가 느려져 순간 연출이 잘 안 찍힘. 콘솔에서 `STAGES.arena.step`을 빈 함수로 바꿔 두고 원래 함수를 직접 여러 번 불러 프레임을 넘긴 뒤 `draw()` 하면 원하는 순간을 볼 수 있음
    - 각 장면 상태(K, D 등)는 IIFE 안에 있어 콘솔에서 바로 안 보임. 필요하면 잠깐 `window.__D = D`로 열고 확인 후 지움
    - file://에서는 캔버스가 오염돼 PNG 변환·ZIP 저장은 시험할 수 없음 (Pages나 아티팩트에서는 됨)
-   - `python -m http.server`는 이 환경에서 막혀 있음
+   - `python -m http.server 8765 --bind 127.0.0.1`(백그라운드)는 됨. 받기(ZIP)는 헤드리스 가상 시간에선 안 끝나므로 CDP로 실제 시간 기다려 시험(12-10 세션에선 scratchpad의 `cdp.mjs`)
 4. GitHub: `git -c user.name=psy88620 -c user.email=psy88620@users.noreply.github.com commit` 후 `git push` (이 PC에는 git 전역 사용자 설정이 없음). Pages는 1분 안에 반영
-5. 아티팩트: `publish_files`로 바뀐 파일만 올림 (안 올린 파일은 그대로 남음). 아티팩트는 `downloads` 기능이 선언돼 있어야 저장이 됨. Pages에서는 `<a download>`로 받음
+5. 아티팩트: **파일 512개 제한**과 "data URI 수백 개면 외부 공유 불가" 경고 때문에 도트 그림은 아틀라스로 묶어 올림.
+   `python build-artifact.py <폴더>` → 그 폴더 파일을 `publish_files`로 (한 번에 files+remove 합쳐 256개까지).
+   아틀라스는 `pxa/<팩>.png`, 로더 `px-atlas.js`가 잘라 `PX_DATA`를 채운 뒤 나머지 스크립트를 불러옴. 그림 주소는 모두 `pxUrl(rel)`을 거침.
+   지금 아티팩트에는 낱장 `px/*.png`가 없음(LICENSE·palette만). 안 올린 파일은 그대로 남음. 아티팩트는 `downloads` 기능이 선언돼 있어야 저장이 됨. Pages에서는 `<a download>`로 받음
 6. **두 곳(GitHub·아티팩트) 모두 반영**하는 것이 원칙
 
 ## 다음에 할 일

@@ -53,7 +53,7 @@ function refract(x, y, r, k) {
 const ART_PAINT = {}, ART_PX = {};
 const pxOn = () => artStyle === 'pixel' && PX_SCENES.includes(scene);
 const ART = new Proxy(ART_PAINT, { get: (t, n) => typeof n === 'string' && pxOn() && !n.startsWith('fx_') ? ART_PX[n] : t[n] });
-Object.keys(PX_SRC).forEach(n => { const im = new Image(); im.onload = () => { im._px = true; ART_PX[n] = im; }; im.src = `px/${PX_SRC[n]}.png`; });
+Object.keys(PX_SRC).forEach(n => { const im = new Image(); im.onload = () => { im._px = true; ART_PX[n] = im; }; im.src = pxUrl(PX_SRC[n]); });
 // 도트 색: 가장 가까운 팔레트 색(결과를 기억해 둠)
 const PAL_RGB = PX_PAL.map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), pxcMemo = {};
 function pxc(hex) {

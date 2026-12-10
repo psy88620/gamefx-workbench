@@ -22,7 +22,7 @@ for (const p of PX_PACKS) {
     const w4 = g.name.endsWith('_walk4'), who = g.name.replace(/_walk4$/, '');
     return { key: `${p.name}/${g.name}`, pack: p.name, name: g.name, px: true, anim: g.animation, dirs: w4, size: p.size,
       lab: w4 ? `${CHAR_KO[who] || who} 4방향 걷기` : (GLAB[g.name] || g.name), fx: p.name === 'effects',
-      frames: g.files.map(rel => ({ rel, src: `px/${rel}.png`, nm: fname(rel) })) };
+      frames: g.files.map(rel => ({ rel, src: pxUrl(rel), nm: fname(rel) })) };
   });
   gs.sort((a, b) => (a.anim - b.anim) || (a.dirs - b.dirs));   // 낱장 묶음 먼저, 그다음 애니메이션, 4방향 걷기는 끝
   LIB.push(...gs);
@@ -168,7 +168,7 @@ function vloop(now) {
   else if (vbg === 'light') { vx.fillStyle = '#c9c9ce'; vx.fillRect(0, 0, W, H); }
   else if (vbg === 'night') { const gr = vx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1640'); gr.addColorStop(1, '#1a1420'); vx.fillStyle = gr; vx.fillRect(0, 0, W, H); }
   else if (vbg === 'floor') {
-    const t = imgOf('px/tiles/dungeon/floor.png'), T = 16 * k;
+    const t = imgOf(pxUrl('tiles/dungeon/floor')), T = 16 * k;
     vx.fillStyle = '#1a1420'; vx.fillRect(0, 0, W, H);
     if (loaded(t)) {
       // 걷는 중이면 바닥이 반대로 흐른다: 제자리에서 걸어가는 것처럼 보이게
@@ -221,7 +221,6 @@ function renderHow() {
 }
 
 // ── 받기 ──
-const pxImg = rel => imgReady(`px/${rel}.png`);
 const toPng = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('PNG 변환 실패')), 'image/png'));
 async function framePng(f, k) {
   const im = await imgReady(f.src), c = document.createElement('canvas'), kk = f.paint ? 1 : k;
