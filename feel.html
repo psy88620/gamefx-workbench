@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* 수업용 한 장: 같은 게임 규칙에 그림·움직임·이펙트·소리를 한 단계씩 더해 '손맛'이 생기는 과정을 보여 줌.
+   그림은 game-assets 도트(32px, CC0), 직업 5개(기사·궁수·도적·마법사·사제).
    작업대(index.html)와 같은 그래파이트 색, 강조 코발트 하나. 교실 화면에 띄우기 좋게 글자를 조금 크게 */
 :root{color-scheme:dark;--s0:#0f0f10;--s1:#141415;--s2:#19191b;--s3:#232325;--hl:rgba(237,237,237,.08);--hl2:rgba(237,237,237,.14);--t1:#ededed;--t2:#a1a1a6;--t3:#85858b;--ac:#6b82ff;--hot:#ffcf4d;--ease:cubic-bezier(.22,1,.36,1);--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -36,6 +37,12 @@ a{color:var(--ac)}
 .steps .tt{display:block;font-weight:600;font-size:14px;line-height:1.3}
 .steps .ds{display:block;color:var(--t3);font-size:12px;line-height:1.3}
 .stage{display:flex;flex-direction:column;gap:10px}
+.cls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cls .lb{color:var(--t3);font-size:13px;margin-right:4px}
+.cls button{height:40px;padding:0 12px 0 6px;border:1px solid var(--hl);border-radius:8px;background:var(--s2);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.cls button:hover{background:var(--s3)}
+.cls button[aria-pressed=true]{border-color:var(--ac);background:#1b1f3a;color:#fff;font-weight:600}
+.cls img{width:32px;height:32px;image-rendering:pixelated}
 .fig{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0b0d18;border:1px solid var(--hl);cursor:pointer;touch-action:manipulation}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -81,7 +88,8 @@ pre .c{color:var(--t3)}
   <ol class="steps" id="steps" aria-label="단계"></ol>
 
   <section class="stage" aria-label="무대">
-    <div class="fig" id="fig"><canvas id="cv" aria-label="기사가 허수아비를 공격하는 장면. 클릭하거나 Space를 누르면 공격합니다"></canvas></div>
+    <div class="cls" id="cls" role="group" aria-label="직업"><span class="lb">직업</span></div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="캐릭터가 허수아비를 공격하는 장면. 클릭하거나 Space를 누르면 공격합니다"></canvas></div>
     <div class="ctrl">
       <button class="btn main" id="hit">공격 <kbd>Space</kbd></button>
       <button class="btn" id="auto" aria-pressed="true">자동 공격</button>
@@ -95,7 +103,7 @@ pre .c{color:var(--t3)}
 
   <aside class="card" id="card" aria-live="polite"></aside>
 
-  <p class="foot">그림: 게임 연출 작업대의 일러스트(art/). 소리: 파일 없이 Web Audio로 그 자리에서 만들어요. 연출 하나하나를 켜고 끄며 비교하려면 <a href="./">게임 연출 작업대</a>의 훈련장으로 가 보세요. 키보드: <kbd>1</kbd>~<kbd>5</kbd> 단계, <kbd>←</kbd><kbd>→</kbd> 이전·다음.</p>
+  <p class="foot">그림: <a href="https://github.com/psy88620/game-assets">game-assets</a> 32px 도트(CC0). 효과음: Kenney Impact Sounds·RPG Audio(CC0)와 Web Audio 합성. 연출 하나하나를 켜고 끄며 비교하려면 <a href="./">게임 연출 작업대</a>의 훈련장으로 가 보세요. 키보드: <kbd>1</kbd>~<kbd>5</kbd> 단계, <kbd>←</kbd><kbd>→</kbd> 이전·다음, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd> 직업.</p>
 </main>
 
 <script>
@@ -103,79 +111,116 @@ pre .c{color:var(--t3)}
 const METER = ['모양', '그림', '움직임', '타격감', '소리'];
 const STEPS = [
   { tt: '도형만', ds: '코드로 그린 기본 모양', h: '코드로 그린 네모와 동그라미',
-    lead: '게임의 뼈대예요. 누르면 칼이 돌고, 닿으면 체력이 줄어요. 게임은 이미 제대로 돌아가요. 그런데 때리는 맛이 나나요?',
-    list: ['몸통은 네모, 머리는 동그라미, 칼은 막대', '공격하면 <b>칼 각도만</b> 바뀜', '체력 막대와 숫자'],
-    code: `<span class="c">// 공격하면 칼 각도만 바꾼다</span>
-칼각도 = 준비(-2.3) → 휘두름(0.5)
-<span class="c">// 칼이 닿으면</span>
+    lead: '게임의 뼈대예요. 누르면 무기 모양이 움직이고, 닿으면 체력이 줄어요. 게임은 이미 제대로 돌아가요. 그런데 때리는 맛이 나나요?',
+    list: ['몸통은 네모, 머리는 동그라미, 무기는 막대와 동그라미', '공격하면 <b>무기 모양만</b> 움직임', '화살·마법도 선과 동그라미', '체력 막대와 숫자'],
+    code: `<span class="c">// 공격하면 무기 각도만 바꾼다</span>
+무기각도 = 준비(-2.3) → 휘두름(0.5)
+<span class="c">// 닿으면</span>
 체력 -= 10`,
     tip: '먼저 도형으로 규칙부터 완성하세요. 그림은 나중에 바꿔 끼우면 돼요.' },
   { tt: '그림 입히기', ds: '고정된 그림 한 장', h: '고정된 그림 한 장씩',
-    lead: '코드는 그대로 두고 그림만 바꿔 끼웠어요. 훨씬 게임처럼 보이죠? 그런데 기사는 가만히 서 있고 칼만 빙글 돌아요. 허수아비는 맞아도 꿈쩍하지 않아요.',
-    list: ['배경 그림 1장', '기사 1장, 허수아비 1장', '칼 그림을 <b>돌리기만</b> 함'],
+    lead: '코드는 그대로 두고 그림만 32×32 도트로 바꿔 끼웠어요. 훨씬 게임처럼 보이죠? 그런데 캐릭터는 그림 한 장 그대로 앞으로 살짝 밀렸다 돌아올 뿐이에요. 화살과 마법도 그림 한 장이 미끄러지듯 날아가고, 허수아비는 맞아도 꿈쩍하지 않아요.',
+    list: ['배경 1장, 캐릭터 1장, 허수아비 1장', '공격하면 그림을 <b>앞으로 밀기만</b> 함', '화살·마법은 <b>그림 한 장</b>이 날아감'],
     code: `<span class="c">// 네모 대신 그림을 그린다</span>
-ctx.drawImage(기사그림, x, y)
-ctx.drawImage(허수아비그림, x2, y2)`,
+ctx.drawImage(캐릭터그림, x, y)
+<span class="c">// 공격: 그림을 앞으로 14픽셀 밀었다가 돌아오기</span>`,
     tip: '예쁘다고 손맛이 생기지는 않아요. 그림이 좋아질수록 오히려 어색한 곳이 더 잘 보여요.' },
   { tt: '움직이는 그림', ds: '자세가 바뀌는 애니메이션', h: '자세가 바뀌는 그림',
-    lead: '공격을 준비, 들어 올림, 휘두름, 마무리 네 장으로 나눴어요. 허수아비도 맞으면 휘청이고, 세게 맞으면 크게 꺾이고, 체력이 다하면 부서져요. 이제 때리는 동작은 보여요. 그래도 맞았다는 느낌은 아직 약해요.',
-    list: ['기사 자세 4장을 시간에 맞춰 바꿈', '준비 <b>0.09초</b> → 휘두름 <b>0.07초</b> → 마무리 <b>0.22초</b>', '허수아비 피격 2장 + 부서짐 1장', '가만히 있을 때도 숨 쉬듯 살짝 움직임'],
-    code: `<span class="c">// 지금 단계에 맞는 그림으로 바꿔 끼운다</span>
-const 자세 = {
-  준비: kn1, 휘두름: kn2, 마무리: kn3
-}
-그림 = 자세[지금단계]`,
+    lead: '공격을 준비, 휘두름(쏘기), 마무리, 제자리 네 장으로 나눴어요. 가만히 있을 때도 네 장을 돌려 숨 쉬듯 움직여요. 화살과 마법도 네 장으로 움직이고, 허수아비는 맞으면 휘청이고 체력이 다하면 쓰러져요. 이제 동작은 보여요. 그래도 맞았다는 느낌은 아직 약해요.',
+    list: ['가만히 있을 때 대기 그림 <b>4장</b>을 돌려 보여 줌', '공격 그림 <b>4장</b>: 준비 → 휘두름 → 마무리 → 제자리', '화살·마법 그림도 4장으로 움직임', '허수아비 피격 2장 + 쓰러짐 1장', '직업마다 빠르기가 달라요. 도적은 짧게, 마법사는 길게'],
+    code: `<span class="c">// 시간에 맞춰 그림을 바꿔 끼운다</span>
+const 공격 = [공격1, 공격2, 공격3, 공격4]
+그림 = 공격[지금단계]`,
     tip: '휘두르는 장면은 짧게, 마무리는 길게 잡아 보세요. 빠르면서도 묵직해 보여요.' },
   { tt: '타격 이펙트', ds: '맞는 순간을 크게', h: '맞는 순간을 크게',
-    lead: '칼이 닿는 바로 그 순간, 아래 일을 한꺼번에 해요. 하나하나는 0.1초도 안 걸리지만 모이면 손으로 느낌이 전해져요. "느리게 보기"를 켜고 하나씩 찾아보세요.',
-    list: ['<b>히트스톱</b>: 맞는 순간 0.09초 멈춤 (치명타는 0.15초)', '<b>화면 흔들림</b>', '<b>하얀 번쩍임</b>: 허수아비가 0.07초 하얘짐', '<b>밀려남·찌그러짐</b>', '<b>검기</b>: 칼이 지나간 빛줄기, 잔상', '<b>불꽃</b>과 튀는 <b>지푸라기</b>', '<b>튀어 오르는 숫자</b>: 치명타는 노랗고 크게', '<b>체력 잔상</b>: 깎인 만큼 흰 막대가 천천히 따라옴'],
+    lead: '공격이 닿는 바로 그 순간, 아래 일을 한꺼번에 해요. 하나하나는 0.1초도 안 걸리지만 모이면 손으로 느낌이 전해져요. "느리게 보기"를 켜고 하나씩 찾아보세요.',
+    list: ['<b>히트스톱</b>: 맞는 순간 0.09초 멈춤 (치명타는 0.15초)', '<b>화면 흔들림</b>', '<b>하얀 번쩍임</b>: 허수아비가 0.07초 하얘짐', '<b>밀려남·찌그러짐</b>', '<b>터짐 그림</b>: 직업마다 다름(베기, 십자 베기, 폭발, 빛기둥)', '<b>잔상</b>: 휘두른 자세와 날아간 화살·마법이 남김', '튀는 <b>지푸라기</b> 조각', '<b>튀어 오르는 숫자</b>: 치명타는 노랗고 크게', '<b>체력 잔상</b>: 깎인 만큼 흰 막대가 천천히 따라옴'],
     code: `function 맞았다(치명타) {
   멈춤   = 치명타 ? 0.15 : 0.09  <span class="c">// 히트스톱</span>
   흔들림 += 치명타 ? 0.7 : 0.4
   번쩍임 = 0.07
   밀어내기(18); 찌그러뜨리기()
-  불꽃(); 조각(10); 숫자(-10)
+  터짐(); 조각(10); 숫자(-10)
 }`,
-    tip: '가장 효과가 큰 건 히트스톱이에요. 아주 잠깐 멈추면 칼이 무언가에 걸린 것처럼 느껴져요.' },
+    tip: '가장 효과가 큰 건 히트스톱이에요. 아주 잠깐 멈추면 무기가 무언가에 걸린 것처럼 느껴져요.' },
   { tt: '소리', ds: '귀로 느끼는 손맛', h: '귀로 느끼는 손맛',
-    lead: '화면은 4단계와 같고 소리만 더했어요. 휘두르면 "휙", 맞으면 묵직한 "퍽", 치명타는 쇠가 부딪히는 "챙", 부서질 때 "와작". 눈을 감고 들어도 얼마나 세게 쳤는지 알 수 있어요. 스피커를 켜 주세요.',
-    list: ['<b>휙</b>: 칼 베는 소리', '<b>퍽</b>: 주먹 타격음 5개 중 하나를 골라 + 나무 맞는 소리를 겹침', '<b>챙</b>: 치명타면 쇠 부딪히는 소리를 하나 더', '<b>와작</b>: 도끼질 + 낮게 늘인 나무 소리', '매번 <b>음높이를 살짝</b> 바꿔서 똑같은 소리가 반복되지 않게', '"합성음으로 비교"를 켜면 코드로 만든 소리로 바뀌어요. 어느 쪽이 더 손맛이 나나요?'],
-    code: `<span class="c">// 소리 여러 개 중 하나를 고르고 음높이를 살짝 바꿔서 재생</span>
+    lead: '화면은 4단계와 같고 소리만 더했어요. 휘두르면 "휙", 맞으면 묵직한 "퍽", 치명타는 쇠가 부딪히는 "챙", 쓰러질 때 "와작". 눈을 감고 들어도 얼마나 세게 쳤는지 알 수 있어요. 스피커를 켜 주세요.',
+    list: ['<b>휙</b>: 칼은 베는 소리, 활은 줄 튕기는 소리, 마법은 바람·종소리', '<b>퍽</b>: 주먹 타격음을 낮게 + 둔탁한 충격음 + 아주 낮은 "쿵", 세 겹', '<b>챙</b>: 치명타면 쇠 부딪히는 소리를 하나 더', '<b>와작</b>: 도끼질 + 낮게 늘인 나무 소리', '매번 <b>음높이를 살짝</b> 바꿔서 똑같은 소리가 반복되지 않게', '"합성음으로 비교"를 켜면 코드로 만든 소리로 바뀌어요. 어느 쪽이 더 손맛이 나나요?'],
+    code: `<span class="c">// 소리를 겹치면 더 두껍고 묵직하게 들려요</span>
 function 퍽() {
-  재생(무작위(펀치1~5), 음높이 0.9~1.1배)
-  재생(나무, 크기 0.5)      <span class="c">// 소리를 겹치면 더 두껍게 들려요</span>
+  재생(무작위(펀치1~5), 음높이 0.8배)  <span class="c">// 낮게</span>
+  재생(둔탁한소리, 크기 0.7)
+  쿵(100Hz → 38Hz)              <span class="c">// 몸으로 느끼는 저음</span>
 }`,
     tip: '게임 규칙은 1단계부터 하나도 안 바뀌었어요. 바뀐 건 보여 주고 들려주는 방법뿐이에요. 그게 손맛이에요. 효과음은 Kenney(kenney.nl)처럼 무료(CC0)로 공개된 곳에서 구할 수 있어요.' },
 ];
+// ── 직업: 빠르기(준비·휘두름·마무리 초), 공격 방식, 도형 색, 터짐 그림 ──
+// kind: melee = 칼이 닿는 순간, shot = 날아가는 것이 닿는 순간, smite = 허수아비 위로 빛기둥
+const CLASSES = {
+  knight: { name: '기사', key: 'q', t: [0.09, 0.07, 0.24], kind: 'melee', reach: 46, col: '#6b82ff', wpn: '#e8ecff', hitfx: 'slash' },
+  archer: { name: '궁수', key: 'w', t: [0.18, 0.06, 0.24], kind: 'shot', speed: 1100, shot: 'holy_arrow', col: '#3f9a4a', wpn: '#c48a4a', hitfx: 'hit_spark' },
+  rogue: { name: '도적', key: 'e', t: [0.05, 0.05, 0.15], kind: 'melee', reach: 30, col: '#5a4a5e', wpn: '#d8dce8', hitfx: 'cross_slash' },
+  wizard: { name: '마법사', key: 'r', t: [0.16, 0.07, 0.26], kind: 'shot', speed: 620, shot: 'magic_orb', col: '#7a3ec0', wpn: '#c890f0', hitfx: 'explosion' },
+  cleric: { name: '사제', key: 't', t: [0.14, 0.07, 0.28], kind: 'smite', shot: 'holy_pillar', col: '#e8d9a8', wpn: '#ffcf4d', hitfx: 'shockwave' },
+};
 
-// ── 캔버스: 논리 좌표 800×450 ──
+// ── 캔버스: 논리 좌표 800×450. 도트 한 칸 = U(5)픽셀, 32칸 캐릭터 = 160 ──
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), fig = document.getElementById('fig'), VW = 800, VH = 450;
 let sc = 1, dpr = 1;
 new ResizeObserver(() => { dpr = Math.min(2, devicePixelRatio || 1); sc = fig.clientWidth / VW; cv.width = Math.round(fig.clientWidth * dpr); cv.height = Math.round(fig.clientHeight * dpr); }).observe(fig);
-const GY = 360, KX = 330, DX = 480, Z = 1.25, rnd = (a, b) => a + Math.random() * (b - a), ease3 = x => 1 - (1 - x) ** 3;
+const GY = 360, DX = 540, U = 5, rnd = (a, b) => a + Math.random() * (b - a), ease3 = x => 1 - (1 - x) ** 3;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KXof = c => CLASSES[c].kind === 'melee' ? DX - 130 : 230;   // 근접은 허수아비 앞, 원거리는 멀리
 
-// ── 그림 ──
-const ART = {};
-['bg', 'knight', 'sword', 'dummy', 'kn0', 'kn1', 'kn2', 'kn3', 'dm0', 'dm1', 'dm2', 'fx_slash', 'fx_spark', 'fx_ring', 'fx_smoke']
-  .forEach(n => { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = `art/${n}.webp`; });
+// ── 도트 그림(px/ = game-assets 팩 복사본) ──
+const PXI = {};
+function pxi(rel) { let im = PXI[rel]; if (!im) { im = PXI[rel] = new Image(); im.src = `px/${rel}.png`; } return im.complete && im.naturalWidth ? im : null; }
 function whiteOf(im) {
   if (im._white) return im._white;
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height;
   x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   return (im._white = c);
 }
-// 빛 이펙트(검은 바탕)는 더하기 합성
-function glow(n, x, y, size, alpha, rot) {
-  const im = ART[n]; if (!im || alpha <= 0) return;
-  const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, alpha); ctx.translate(x, y); if (rot) ctx.rotate(rot);
-  ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+// 32칸 그림 한 장: (x, 바닥 y)에 발을 맞춤. k = 크기 배율
+function sprite(rel, x, y, k = 1, white = false, alpha = 1) {
+  const im = pxi(rel); if (!im) return false; const s = 32 * U * k;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= alpha;
+  ctx.drawImage(white ? whiteOf(im) : im, Math.round(x - s / 2), Math.round(y - s), s, s); ctx.restore(); return true;
 }
-function gtext(str, x, y, size, fill) {
-  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `${Math.round(size)}px 'Black Han Sans',sans-serif`;
-  ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = '#11163a'; ctx.strokeText(str, x, y); ctx.fillStyle = fill; ctx.fillText(str, x, y);
+// 이펙트 4장: 진행 u(0~1)로 장을 고름, (x, y) 가운데
+function fxPx(name, x, y, k, u, rot = 0, alpha = 1) {
+  const im = pxi(`effects/${name}/${name}_${1 + Math.min(3, Math.floor(u * 4))}`); if (!im) return; const s = 32 * U * k;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= alpha; ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot);
+  ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore();
 }
+// 도트 숫자(ui/font): 흰 글자를 색으로 물들임
+const TINT = {};
+function tintOf(im, col) {
+  const key = im.src + col; if (TINT[key]) return TINT[key];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return (TINT[key] = c);
+}
+function pxNum(str, k, col) {   // (0,0) 가운데 밑줄에 그림
+  const ims = [...str].map(ch => pxi('ui/font/digit_' + (ch === '-' ? 'minus' : ch))); if (ims.some(im => !im)) return false;
+  const W = str.length * 17 * k + 2 * k; ctx.imageSmoothingEnabled = false;
+  ims.forEach((im, i) => ctx.drawImage(col ? tintOf(im, col) : im, 6, 3, 19, 25, -W / 2 + i * 17 * k, -22 * k, 19 * k, 25 * k)); return true;
+}
+// 도트 체력 막대(ui/bars): 테두리 양끝 4칸 고정 + 가운데 늘림
+function pxBar(x, y, w, frac, lag, k) {
+  const fr = pxi('ui/bars/bar_frame'), em = pxi('ui/bars/bar_empty'), fi = pxi('ui/bars/bar_red'); if (!fr || !em || !fi) return false;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fr, 0, 10, 4, 12, x, y, 4 * k, 12 * k); ctx.drawImage(fr, 4, 10, 24, 12, x + 4 * k, y, w - 8 * k, 12 * k); ctx.drawImage(fr, 28, 10, 4, 12, x + w - 4 * k, y, 4 * k, 12 * k);
+  const ix = x + 2 * k, iy = y + 2 * k, iw = w - 4 * k;
+  ctx.drawImage(em, 2, 12, 28, 8, ix, iy, iw, 8 * k);
+  if (lag > frac) { ctx.fillStyle = '#f4f1e8'; ctx.fillRect(ix, iy, Math.round(iw * lag), 8 * k); }
+  const fw = Math.round(iw * frac); if (fw > 0) ctx.drawImage(fi, 2, 12, 28, 8, ix, iy, fw, 8 * k); return true;
+}
+// 미리 불러 두기
+Object.keys(CLASSES).forEach(c => ['idle', 'attack'].forEach(a => [1, 2, 3, 4].forEach(i => pxi(`characters/${c}_combat/${c}_${a}_${i}`))));
+['backgrounds/castle/castle_night', 'characters/props/training_dummy', 'characters/props/training_dummy_hit', 'characters/props/training_dummy_hit2', 'characters/props/training_dummy_down',
+  'ui/bars/bar_frame', 'ui/bars/bar_empty', 'ui/bars/bar_red', ...'0123456789'.split('').map(d => 'ui/font/digit_' + d), 'ui/font/digit_minus'].forEach(pxi);
+['hit_spark', 'critical_hit', 'shockwave', 'slash', 'cross_slash', 'explosion', 'magic_orb', 'holy_pillar', 'holy_arrow', 'smoke'].forEach(e => [1, 2, 3, 4].forEach(i => pxi(`effects/${e}/${e}_${i}`)));
 
 // ── 소리: 효과음 파일(sfx/, Kenney CC0) 또는 Web Audio 합성 ──
 let ac = null, noiseBuf = null, soundOn = false, synth = false;
@@ -207,7 +252,7 @@ function noise(type, f0, f1, dur, vol, q = 0.8) {
   n.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   n.connect(f); env(f, vol, dur); n.start(t); n.stop(t + dur + 0.02);
 }
-// 파일 하나 재생: 없으면 false → 합성음으로 대신
+// 파일 하나 재생: 없으면 false
 function play(n, vol = 1, rate = 1) {
   const b = SAMPLES[n]; if (!b) return false;
   const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate * rnd(0.93, 1.07); g.gain.value = vol;
@@ -216,70 +261,99 @@ function play(n, vol = 1, rate = 1) {
 const pick = (base, n) => `${base}_00${Math.floor(Math.random() * n)}`;
 const useFile = () => !synth && SAMPLES.impactPunch_heavy_000;
 const SFX = {
-  swing() { if (!live()) return; if (useFile()) { play('knifeSlice2', 0.45, 1.15); return; } noise('bandpass', 500, 2600, 0.13, 0.35, 1.4); },
+  swing(c) {
+    if (!live()) return;
+    if (c === 'archer') { tone(330, 240, 0.14, 0.3, 'triangle'); noise('highpass', 3000, 3000, 0.06, 0.15); return; }   // 활줄 튕김
+    if (c === 'wizard') { noise('bandpass', 300, 1800, 0.3, 0.3, 2); tone(420, 840, 0.25, 0.06); return; }                   // 바람 모으기
+    if (c === 'cleric') { tone(1320, 1320, 0.35, 0.07); tone(1760, 1760, 0.4, 0.05, 'sine', 0.05); return; }                 // 종소리
+    if (useFile()) { play('knifeSlice2', c === 'rogue' ? 0.35 : 0.45, c === 'rogue' ? 1.5 : 1.15); return; }
+    noise('bandpass', 500, 2600, 0.13, 0.35, 1.4);
+  },
   hit(crit) {
     if (!live()) return;
-    if (useFile()) { play(pick('impactPunch_heavy', 5), crit ? 1 : 0.85, crit ? 0.85 : 1); play(pick('impactWood_heavy', 3), 0.5); if (crit) play('impactMetal_heavy_000', 0.7, 0.9); return; }
+    if (useFile()) {   // 세 겹: 낮춘 펀치 + 둔탁한 충격 + 나무, 그 밑에 아주 낮은 '쿵'
+      play(pick('impactPunch_heavy', 5), 1, crit ? 0.7 : 0.8);
+      play('impactSoft_heavy_000', 0.7, crit ? 0.75 : 0.85);
+      play(pick('impactWood_heavy', 3), 0.35, 0.9);
+      tone(100, 38, 0.28, crit ? 0.9 : 0.7);
+      if (crit) play('impactMetal_heavy_000', 0.7, 0.9);
+      return;
+    }
     noise('bandpass', crit ? 3000 : 2200, crit ? 3000 : 2200, 0.12, 0.5);
     tone(900, 260, 0.08, 0.28, 'triangle');
     tone(120, 42, 0.22, crit ? 0.95 : 0.75);
     if (crit) { tone(1560, 1560, 0.16, 0.07, 'square'); tone(2340, 2340, 0.22, 0.05, 'sine', 0.02); }
   },
-  smash() { if (!live()) return; if (useFile()) { play('chop', 1, 0.8); play('impactWood_heavy_001', 0.8, 0.6); play('impactSoft_heavy_000', 0.9, 0.75); return; } noise('lowpass', 1400, 300, 0.4, 0.6); tone(90, 30, 0.45, 0.8); },
+  smash() { if (!live()) return; if (useFile()) { play('chop', 1, 0.8); play('impactWood_heavy_001', 0.8, 0.6); play('impactSoft_heavy_000', 0.9, 0.75); tone(80, 30, 0.4, 0.7); return; } noise('lowpass', 1400, 300, 0.4, 0.6); tone(90, 30, 0.45, 0.8); },
   pop() { if (live()) tone(520, 880, 0.09, 0.08); },
 };
 
 // ── 상태 ──
-let step = 0, auto = true, slow = false, time = 0;
+let step = 0, cls = 'knight', auto = true, slow = false, time = 0;
 const K = { ph: 'idle', t: 0, queue: false };
 const D = { hp: 60, lag: 60, lagWait: 0, hitT: 0, heavy: false, dead: 0, spawn: 0, flash: 0, kx: 0, sq: 0, sqv: 0 };
 let freeze = 0, trauma = 0, zoom = 0, combo = 0, lastHit = -9, autoT = 0.6, autoN = 0;
-const nums = [], bits = [], glows = [];
+const nums = [], bits = [], fxs = [], shots = [];
+const C = () => CLASSES[cls], fx4 = () => step >= 3;
 
 function attack() {
-  if (K.ph === 'idle' || (K.ph === 'follow' && K.t > 0.08)) { K.ph = 'wind'; K.t = 0; K.queue = false; }
+  if (K.ph === 'idle' || (K.ph === 'follow' && K.t > C().t[2] * 0.4)) { K.ph = 'wind'; K.t = 0; K.queue = false; }
   else K.queue = true;
 }
-const fx4 = () => step >= 3;
-function hit() {
+// 공격이 나가는 순간: 근접은 바로 맞음, 원거리는 날아가는 것을 만듦
+function release() {
+  const c = C(), kx = KXof(cls);
+  if (c.kind === 'melee') hit(DX - 34, GY - 85);
+  else if (c.kind === 'shot') shots.push({ x: kx + 56, y: GY - 80, trail: [] });
+  else shots.push({ smite: true, x: DX, y: GY, t: 0 });
+}
+function hit(hx, hy) {
   if (D.dead || D.spawn > 0) return;
-  combo = time - lastHit < 0.75 ? combo + 1 : 1; lastHit = time;
+  combo = time - lastHit < 0.9 ? combo + 1 : 1; lastHit = time;
   const crit = combo % 3 === 0, dmg = crit ? 20 : 10;
   D.hp = Math.max(0, D.hp - dmg); D.hitT = crit ? 0.34 : 0.26; D.heavy = crit;
-  const hx = DX - 10, hy = GY - 110;
-  nums.push({ v: dmg, x: DX + rnd(-14, 14), y: 132, t: 0, crit });
+  nums.push({ v: dmg, x: DX + rnd(-14, 14), y: 150, t: 0, crit });
   if (fx4()) {
     freeze = crit ? 0.15 : 0.09; trauma = Math.min(1, trauma + (crit ? 0.7 : 0.4)); zoom = crit ? 1 : 0.4;
     D.flash = 0.07; D.kx += crit ? 30 : 18; D.sqv = crit ? -9 : -6; D.lagWait = 0.3;
-    glows.push({ n: 'fx_spark', x: hx, y: hy, s0: 90, s1: crit ? 190 : 140, life: 0.2, rot: rnd(0, 6) });
-    glows.push({ n: 'fx_spark', x: hx + rnd(-8, 8), y: hy + rnd(-12, 12), s0: 50, s1: 90, life: 0.14, rot: rnd(0, 6) });
-    if (crit) glows.push({ n: 'fx_ring', x: hx + 10, y: hy, s0: 60, s1: 260, life: 0.3 });
+    fxs.push({ n: C().hitfx, x: hx + 10, y: hy, k: (crit ? 1.25 : 0.95) * (C().hitfx === 'explosion' ? 1.5 : 1), life: 0.28 });
+    fxs.push({ n: 'hit_spark', x: hx + rnd(-10, 10), y: hy + rnd(-14, 14), k: 0.6, life: 0.2 });
+    if (crit) { fxs.push({ n: 'critical_hit', x: hx + 10, y: hy - 6, k: 1.4, life: 0.34 }); fxs.push({ n: 'shockwave', x: hx + 10, y: hy, k: 1.6, life: 0.36 }); }
     burst(hx, hy, crit ? 18 : 10, 1);
   } else D.lag = D.hp;
   SFX.hit(crit);
   if (D.hp <= 0) {
     D.dead = 0.0001;
     if (fx4()) {
-      trauma = 1; burst(DX, GY - 90, 26, 1.4);
-      glows.push({ n: 'fx_ring', x: DX, y: GY - 90, s0: 80, s1: 340, life: 0.4 });
-      for (let i = 0; i < 3; i++) glows.push({ n: 'fx_smoke', x: DX + rnd(-40, 40), y: GY - 30, s0: 120, s1: 240, life: 0.7, vy: -60, rot: rnd(-0.3, 0.3) });
+      trauma = 1; burst(DX, GY - 70, 26, 1.4);
+      fxs.push({ n: 'shockwave', x: DX, y: GY - 70, k: 2.2, life: 0.45 });
+      for (let i = 0; i < 3; i++) fxs.push({ n: 'smoke', x: DX + rnd(-50, 50), y: GY - 30, k: 1.3, life: 0.7, vy: -50 });
     }
     SFX.smash();
   }
 }
 function burst(x, y, n, k) {
-  for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(40, 340) * k, vy: rnd(-380, -80) * k, r: rnd(0, 6), vr: rnd(-14, 14), w: rnd(4, 9), h: rnd(2, 3.5), life: rnd(0.6, 1), t: 0, c: Math.random() < 0.6 ? '#e2b350' : '#a8742f' });
+  for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(40, 340) * k, vy: rnd(-380, -80) * k, s: U * (Math.random() < 0.5 ? 1 : 2), life: rnd(0.6, 1), t: 0, c: Math.random() < 0.6 ? '#f2c14e' : '#a8703f' });
 }
 
 function update(dt) {
   time += dt;
   trauma = Math.max(0, trauma - dt * 1.6); zoom = Math.max(0, zoom - dt * 5);
   if (freeze > 0) { freeze -= dt; return; }   // 히트스톱: 움직임을 통째로 멈춤
-  // 기사
+  // 캐릭터
+  const [tw, ts, tf] = C().t;
   K.t += dt;
-  if (K.ph === 'wind' && K.t >= 0.09) { K.ph = 'swing'; K.t = 0; SFX.swing(); }
-  else if (K.ph === 'swing' && K.t >= 0.07) { K.ph = 'follow'; K.t = 0; hit(); }
-  else if (K.ph === 'follow' && K.t >= 0.22) { K.ph = 'idle'; K.t = 0; if (K.queue) attack(); }
+  if (K.ph === 'wind' && K.t >= tw) { K.ph = 'swing'; K.t = 0; SFX.swing(cls); }
+  else if (K.ph === 'swing' && K.t >= ts) { K.ph = 'follow'; K.t = 0; release(); }
+  else if (K.ph === 'follow' && K.t >= tf) { K.ph = 'idle'; K.t = 0; if (K.queue) attack(); }
+  // 날아가는 것
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    if (s.smite) { s.t += dt; if (!s.done && s.t >= 0.12) { s.done = true; hit(DX - 10, GY - 85); } if (s.t > 0.45) shots.splice(i, 1); continue; }
+    s.trail.unshift([s.x, s.y]); s.trail.length = Math.min(s.trail.length, 6);
+    s.x += C().speed * dt;
+    if (s.x >= DX - 30) { shots.splice(i, 1); hit(DX - 30, s.y); }
+  }
   // 허수아비
   D.hitT = Math.max(0, D.hitT - dt); D.flash -= dt;
   D.kx *= Math.exp(-dt * 9);
@@ -288,100 +362,130 @@ function update(dt) {
   if (D.dead) { D.dead += dt; if (D.dead > 1.4) { Object.assign(D, { hp: 60, lag: 60, dead: 0, spawn: 0.35, kx: 0, sq: 0, sqv: 0 }); combo = 0; SFX.pop(); } }
   if (D.spawn > 0) D.spawn = Math.max(0, D.spawn - dt);
   // 자동 공격: 세 번 치고 잠깐 쉼
-  if (auto) { autoT -= dt; if (autoT <= 0) { attack(); autoN++; autoT = autoN % 3 === 0 ? 1.1 : 0.42; } }
+  if (auto) { autoT -= dt; if (autoT <= 0) { attack(); autoN++; autoT = autoN % 3 === 0 ? 1.2 : 0.5; } }
   // 이펙트
   nums.forEach(n => n.t += dt); while (nums.length && nums[0].t > 0.9) nums.shift();
-  bits.forEach(b => { b.t += dt; b.vy += 1100 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; if (b.y > GY + 6) { b.y = GY + 6; b.vy *= -0.35; b.vx *= 0.6; b.vr *= 0.5; } });
+  bits.forEach(b => { b.t += dt; b.vy += 1100 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.y > GY) { b.y = GY; b.vy *= -0.35; b.vx *= 0.6; } });
   for (let i = bits.length - 1; i >= 0; i--) if (bits[i].t > bits[i].life) bits.splice(i, 1);
-  glows.forEach(g => { g.t = (g.t || 0) + dt; if (g.vy) g.y += g.vy * dt; });
-  for (let i = glows.length - 1; i >= 0; i--) if (glows[i].t > glows[i].life) glows.splice(i, 1);
+  fxs.forEach(f => { f.t = (f.t || 0) + dt; if (f.vy) f.y += f.vy * dt; });
+  for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t > fxs[i].life) fxs.splice(i, 1);
 }
 
 // ── 그리기 ──
-// 칼 각도(1·2단계): 쉬기 1.1(아래로) → 준비 -2.3(뒤로 들어 올림) → 휘두름 0.5 → 마무리 1.1
-function swordAngle() {
-  if (K.ph === 'wind') return 1.1 + (-2.3 - 1.1) * ease3(Math.min(1, K.t / 0.09));
-  if (K.ph === 'swing') return -2.3 + 2.8 * Math.min(1, K.t / 0.07);
-  if (K.ph === 'follow') return 0.5 + 0.6 * ease3(Math.min(1, K.t / 0.22));
+// 무기 각도(1단계): 쉬기 1.1(아래로) → 준비 -2.3(뒤로 들어 올림) → 휘두름 0.5 → 마무리 1.1
+function weaponAngle() {
+  const [tw, ts, tf] = C().t;
+  if (K.ph === 'wind') return 1.1 + (-2.3 - 1.1) * ease3(Math.min(1, K.t / tw));
+  if (K.ph === 'swing') return -2.3 + 2.8 * Math.min(1, K.t / ts);
+  if (K.ph === 'follow') return 0.5 + 0.6 * ease3(Math.min(1, K.t / tf));
   return 1.1 + Math.sin(time * 2) * 0.03;
 }
-function drawSword(a) {
-  const hx = 32, hy = -107, L = 96;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
-  if (step >= 1 && ART.sword) { const s = L / 208; ctx.drawImage(ART.sword, -35 * s, -29 * s, 243 * s, 60 * s); }
-  else { ctx.fillStyle = '#e8ecff'; ctx.fillRect(10, -4, L - 10, 8); ctx.fillStyle = '#ffcf4d'; ctx.fillRect(4, -11, 6, 22); ctx.fillStyle = '#7a4a1a'; ctx.fillRect(-8, -3, 12, 6); }
-  ctx.restore();
-}
-// 기사 자세 4장: [발 가운데 x, 높이, 너비] (서 있는 자세 키 360 기준, 작업대와 같은 값)
-const POSE = [[81.8, 361, 189], [92.5, 393, 195], [121.2, 329, 373], [128.2, 309, 377]];
-const poseIdx = () => K.ph === 'wind' ? 1 : K.ph === 'swing' ? 2 : K.ph === 'follow' ? 3 : 0;
-let frNow = 0, frPrev = 0, frAt = -1;
-function pose(i, a, white) {
-  const im = ART['kn' + i]; if (!im) return; const k = 150 / 360, [ax, h, w] = POSE[i];
-  ctx.globalAlpha = a; ctx.drawImage(white ? whiteOf(im) : im, -ax * k, -h * k, w * k, h * k); ctx.globalAlpha = 1;
-}
-function drawKnight() {
-  ctx.save(); ctx.translate(KX, GY); ctx.scale(Z, Z);
-  ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(step >= 2 && frNow >= 2 ? 14 : 0, 2, step >= 2 && frNow >= 2 ? 44 : 30, 6, 0, 0, 7); ctx.fill();
-  if (step === 0) {
-    ctx.fillStyle = '#4b5bc4'; ctx.fillRect(-16, -50, 12, 50); ctx.fillRect(4, -50, 12, 50);
-    ctx.fillStyle = '#6b82ff'; ctx.fillRect(-20, -112, 40, 64);
-    ctx.fillStyle = '#c9d2ff'; ctx.beginPath(); ctx.arc(0, -130, 18, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#6b82ff'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(10, -104); ctx.lineTo(32, -107); ctx.stroke();
-    drawSword(swordAngle());
-  } else if (step === 1 || !ART.kn0) {
-    if (ART.knight) { const k = 150 / 360; ctx.drawImage(ART.knight, -88.5 * k, -360 * k, 177 * k, 360 * k); }
-    drawSword(swordAngle());
-  } else {
-    const f = poseIdx(); if (f !== frNow) { frPrev = frNow; frNow = f; frAt = time; }
-    const fade = Math.min(1, (time - frAt) / 0.06);
-    if (K.ph === 'idle') { ctx.translate(0, 0); ctx.scale(1, 1 + Math.sin(time * 3) * 0.012); }   // 숨쉬기
-    if (fx4() && (K.ph === 'swing' || (K.ph === 'follow' && K.t < 0.12))) { pose(1, 0.14, true); pose(2, 0.26, true); }   // 잔상
-    if (fade < 1) pose(frPrev, 1 - fade);
-    pose(frNow, fade);
-    if (fx4() && (K.ph === 'swing' || (K.ph === 'follow' && K.t < 0.08))) glow('fx_slash', 70, -78, 150, K.ph === 'swing' ? 0.95 : 0.6, -0.15);   // 검기
+// 1단계 도형 캐릭터: 몸통 색과 무기만 직업마다 다름
+function drawShapeHero(x) {
+  const c = C();
+  ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(x, GY + 2, 34, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = c.col; ctx.fillRect(x - 20, GY - 62, 15, 62); ctx.fillRect(x + 5, GY - 62, 15, 62); ctx.fillRect(x - 25, GY - 140, 50, 82);
+  ctx.fillStyle = '#e8dccc'; ctx.beginPath(); ctx.arc(x, GY - 160, 22, 0, 7); ctx.fill();
+  const hx = x + 30, hy = GY - 112;
+  ctx.strokeStyle = c.col; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 10, GY - 128); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.save(); ctx.translate(hx, hy);
+  if (c.kind === 'melee') {   // 칼(기사는 길게, 도적은 짧게)
+    ctx.rotate(weaponAngle()); const L = cls === 'rogue' ? 48 : 96;
+    ctx.fillStyle = c.wpn; ctx.fillRect(10, -4, L - 10, 8); ctx.fillStyle = '#ffcf4d'; ctx.fillRect(4, -11, 6, 22);
+  } else if (cls === 'archer') {   // 활: 앞으로 든 반원
+    ctx.strokeStyle = c.wpn; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(-6, 0, 40, -1.2, 1.2); ctx.stroke();
+    const pull = K.ph === 'wind' ? Math.min(1, K.t / c.t[0]) * 18 : K.ph === 'swing' ? 18 : 0;
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -37); ctx.lineTo(-pull, 0); ctx.lineTo(8, 37); ctx.stroke();
+  } else {   // 지팡이: 공격할 때 앞으로 기울임
+    const a = K.ph === 'idle' ? 0 : K.ph === 'follow' ? 0.5 * (1 - K.t / c.t[2]) : 0.5;
+    ctx.rotate(a); ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-3, -70, 6, 120);
+    ctx.fillStyle = c.wpn; ctx.beginPath(); ctx.arc(0, -76, 12, 0, 7); ctx.fill();
   }
   ctx.restore();
 }
-// 허수아비 피격·부서짐 자세: [기둥 밑 x, 높이, 너비]
-const DPOSE = [[76.9, 369, 275], [62.6, 389, 279], [213.5, 114, 320]];
+// 지금 보여 줄 캐릭터 그림 번호: 3단계부터 대기 4장 반복, 공격 4장
+function heroFrame() {
+  const [tw, ts, tf] = C().t;
+  if (K.ph === 'wind') return 'attack_1';
+  if (K.ph === 'swing') return 'attack_2';
+  if (K.ph === 'follow') return K.t < tf * 0.5 ? 'attack_3' : 'attack_4';
+  return 'idle_' + (1 + Math.floor(time * 6) % 4);
+}
+function drawHero() {
+  const x = KXof(cls);
+  if (step === 0) { drawShapeHero(x); return; }
+  ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(x, GY + 2, 40, 7, 0, 0, 7); ctx.fill();
+  const base = `characters/${cls}_combat/${cls}_`;
+  if (step === 1) {   // 그림 한 장을 앞으로 밀기만
+    const [tw, ts, tf] = C().t, nudge = K.ph === 'wind' ? -6 * ease3(K.t / tw) : K.ph === 'swing' ? -6 + 20 * (K.t / ts) : K.ph === 'follow' ? 14 * (1 - ease3(K.t / tf)) : 0;
+    sprite(base + 'idle_1', x + nudge, GY); return;
+  }
+  const f = heroFrame();
+  if (fx4() && (K.ph === 'swing' || (K.ph === 'follow' && K.t < 0.1))) { sprite(base + 'attack_1', x - 10, GY, 1, true, 0.18); sprite(base + 'attack_2', x - 4, GY, 1, true, 0.25); }   // 잔상
+  sprite(base + f, x, GY);
+  if (fx4() && cls === 'knight' && K.ph === 'follow' && K.t < 0.1) fxPx('slash', x + 50, GY - 80, 1.1, K.t / 0.1, 0, 0.9);   // 칼이 지나간 빛줄기
+}
+function drawShots() {
+  const c = C();
+  shots.forEach(s => {
+    if (s.smite) {   // 빛기둥: 허수아비 위로
+      const u = Math.min(1, s.t / 0.45);
+      if (step === 0) { ctx.globalAlpha = 1 - u; ctx.fillStyle = c.wpn; ctx.fillRect(s.x - 18, 0, 36, GY); ctx.globalAlpha = 1; }
+      else if (step === 1) { const im = pxi('effects/holy_pillar/holy_pillar_2'); if (im) { ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1 - u; ctx.drawImage(im, s.x - 80, GY - 320, 160, 320); ctx.globalAlpha = 1; } }
+      else { const im = pxi(`effects/holy_pillar/holy_pillar_${1 + Math.min(3, Math.floor(u * 4))}`); if (im) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, s.x - 80, GY - 320, 160, 320); } }
+      return;
+    }
+    if (step === 0) {   // 도형: 화살은 선, 마법은 동그라미
+      ctx.fillStyle = c.wpn; ctx.strokeStyle = c.wpn;
+      if (cls === 'archer') { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - 40, s.y); ctx.lineTo(s.x, s.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(s.x + 10, s.y); ctx.lineTo(s.x, s.y - 7); ctx.lineTo(s.x, s.y + 7); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(s.x, s.y, 14, 0, 7); ctx.fill(); }
+      return;
+    }
+    if (fx4()) s.trail.forEach(([tx, ty], i) => fxPx(c.shot, tx, ty, 0.6, 0.25, 0, 0.35 * (1 - i / s.trail.length)));   // 잔상
+    const u = step === 1 ? 0.25 : (time * 8 % 4) / 4;   // 2단계는 한 장 고정, 3단계부터 4장 반복
+    fxPx(c.shot, s.x, s.y, 0.6, u);
+  });
+}
+// 허수아비 자세: 평소·약한 피격·강한 피격·쓰러짐
 function drawDummy() {
   const sp = D.spawn > 0 ? 1 - D.spawn / 0.35 : 1;
   let a = sp;
   if (D.dead) a = step >= 2 ? Math.max(0, 1 - Math.max(0, D.dead - 0.9) / 0.5) : Math.max(0, 1 - D.dead / 0.25);
   if (a <= 0) return;
-  const jit = fx4() && freeze > 0 ? (Math.random() - 0.5) * 8 : 0, white = fx4() && D.flash > 0;
-  const sx = fx4() ? 1 - D.sq * 0.6 : 1, sy = fx4() ? 1 + D.sq : 1;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(DX + (fx4() ? D.kx : 0) + jit, GY); ctx.scale(sx * Z, sy * Z);
-  ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(0, 2, 28, 6, 0, 0, 7); ctx.fill();
-  const dp = step < 2 ? -1 : D.dead ? (D.dead < 0.12 ? 1 : 2) : D.hitT > 0 ? (D.heavy ? 1 : 0) : -1, dim = dp >= 0 && ART['dm' + dp];
+  const jit = fx4() && freeze > 0 ? Math.round((Math.random() - 0.5) * 2) * U : 0, white = fx4() && D.flash > 0;
+  const sx = fx4() ? 1 - D.sq * 0.6 : 1, sy = fx4() ? 1 + D.sq : 1, x = DX + (fx4() ? D.kx : 0) + jit;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(0,0,30,.35)'; ctx.beginPath(); ctx.ellipse(x, GY + 2, 40, 7, 0, 0, 7); ctx.fill();
   if (step === 0) {
-    const C = c => white ? '#fff' : c;
-    ctx.fillStyle = C('#8a5a2b'); ctx.fillRect(-5, -70, 10, 70); ctx.fillRect(-45, -112, 90, 8);
-    ctx.fillStyle = C('#d9a94a'); ctx.beginPath(); ctx.ellipse(0, -92, 26, 36, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = C('#f2c66d'); ctx.beginPath(); ctx.arc(0, -138, 17, 0, 7); ctx.fill();
-    ctx.fillStyle = '#11163a'; ctx.fillRect(-8, -142, 4, 6); ctx.fillRect(4, -142, 4, 6);
-  } else if (dim) { const k = 150 / 380, [ax, h, w] = DPOSE[dp]; ctx.drawImage(white ? whiteOf(dim) : dim, -ax * k, -h * k, w * k, h * k); }
-  else if (ART.dummy) { const k = 150 / 380; ctx.drawImage(white ? whiteOf(ART.dummy) : ART.dummy, -104 * k, -150, 218 * k, 150); }
+    const c = col => white ? '#fff' : col;
+    ctx.fillStyle = c('#8a5a2b'); ctx.fillRect(x - 6, GY - 80, 12, 80); ctx.fillRect(x - 60, GY - 120, 120, 10);
+    ctx.fillStyle = c('#d9a94a'); ctx.beginPath(); ctx.ellipse(x, GY - 100, 32, 40, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e8524a'; ctx.beginPath(); ctx.arc(x, GY - 100, 12, 0, 7); ctx.fill();
+    ctx.fillStyle = c('#f2c66d'); ctx.beginPath(); ctx.arc(x, GY - 150, 20, 0, 7); ctx.fill();
+  } else {
+    const n = step < 2 ? 'training_dummy' : D.dead ? 'training_dummy_down' : D.hitT > 0 ? (D.heavy ? 'training_dummy_hit2' : 'training_dummy_hit') : 'training_dummy';
+    ctx.translate(x, GY); ctx.scale(sx, sy); sprite('characters/props/' + n, 0, 0, 1, white);
+  }
   ctx.restore();
   if (D.dead) return;
   // 체력 막대
-  const bx = DX - 40 + (fx4() ? D.kx * 0.5 : 0), by = 150;
-  ctx.globalAlpha = sp;
-  ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by - 2, 84, 12);
-  if (fx4()) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, 80 * D.lag / 60, 8); }
-  ctx.fillStyle = '#ff2e74'; ctx.fillRect(bx, by, 80 * D.hp / 60, 8);
-  ctx.globalAlpha = 1;
+  const bx = Math.round(DX - 48 + (fx4() ? D.kx * 0.5 : 0)), by = 160;
+  ctx.save(); ctx.globalAlpha = sp;
+  if (step === 0 || !pxBar(bx, by, 96, D.hp / 60, fx4() ? D.lag / 60 : 0, 2)) {
+    ctx.fillStyle = '#11163a'; ctx.fillRect(bx - 2, by - 2, 100, 14); ctx.fillStyle = '#ff2e74'; ctx.fillRect(bx, by, 96 * D.hp / 60, 10); }
+  ctx.restore();
 }
 function drawBg() {
-  if (step >= 1 && ART.bg) { ctx.drawImage(ART.bg, 0, 0, VW, VH); return; }
+  const bg = step >= 1 && pxi('backgrounds/castle/castle_night');
+  if (bg) { ctx.imageSmoothingEnabled = false; ctx.drawImage(bg, -40, GY - 360, 880, 450); return; }   // 440×225를 2배, 땅선이 GY
   const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#1c2140'); g.addColorStop(1, '#2b3157'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = '#262a40'; ctx.fillRect(0, GY, VW, VH - GY);
   ctx.strokeStyle = '#4a5080'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, GY); ctx.lineTo(VW, GY); ctx.stroke();
 }
 function drawFx() {
-  glows.forEach(g => { const u = g.t / g.life; glow(g.n, g.x, g.y, g.s0 + (g.s1 - g.s0) * ease3(u), g.n === 'fx_smoke' ? 0.5 * (1 - u) : 1 - u * u, g.rot); });
-  bits.forEach(b => { ctx.save(); ctx.globalAlpha = Math.min(1, (b.life - b.t) / 0.25); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore(); });
+  fxs.forEach(f => fxPx(f.n, f.x, f.y, f.k, f.t / f.life, 0, f.n === 'smoke' ? 0.7 * (1 - f.t / f.life) : 1));
+  bits.forEach(b => { ctx.globalAlpha = Math.min(1, (b.life - b.t) / 0.25); ctx.fillStyle = b.c; ctx.fillRect(Math.round(b.x / U) * U, Math.round(b.y / U) * U - b.s, b.s, b.s); });
+  ctx.globalAlpha = 1;
 }
 function drawNums() {
   nums.forEach(n => {
@@ -390,13 +494,14 @@ function drawNums() {
       ctx.fillText('-' + n.v, n.x, n.y - n.t * 40); ctx.globalAlpha = 1; return;
     }
     const pop = n.t < 0.07 ? 0.4 + n.t / 0.07 * 1.2 : 1 + 0.6 * Math.exp(-(n.t - 0.07) * 14), rise = 50 * ease3(Math.min(1, n.t / 0.6));
-    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (0.9 - n.t) / 0.25)); ctx.translate(n.x, n.y - rise); ctx.scale(pop, pop);
-    if (n.crit) { gtext('-' + n.v, 0, 0, 42, '#ffcf4d'); gtext('치명타!', 0, -40, 20, '#ff6b4a'); } else gtext('-' + n.v, 0, 0, 30, '#ffffff');
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (0.9 - n.t) / 0.25)); ctx.translate(n.x, n.y - 12 - rise); ctx.scale(pop, pop);
+    if (!pxNum('-' + n.v, n.crit ? 2 : 1.5, n.crit ? '#f2c14e' : null)) { ctx.fillStyle = '#fff'; ctx.font = "28px 'Black Han Sans'"; ctx.textAlign = 'center'; ctx.fillText('-' + n.v, 0, 0); }
+    if (n.crit) { ctx.font = "20px 'Black Han Sans',sans-serif"; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#1a1420'; ctx.strokeText('치명타!', 0, -58); ctx.fillStyle = '#e8524a'; ctx.fillText('치명타!', 0, -58); }
     ctx.restore();
   });
 }
 function drawLabel() {
-  const s = STEPS[step], txt = `${step + 1}단계 · ${s.tt}`;
+  const s = STEPS[step], txt = `${step + 1}단계 · ${s.tt} · ${C().name}`;
   ctx.font = "20px 'Black Han Sans',sans-serif"; const w = ctx.measureText(txt).width + 28;
   ctx.fillStyle = 'rgba(10,12,24,.72)'; ctx.beginPath(); ctx.roundRect(16, 16, w, 36, 8); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, 30, 41);
@@ -405,13 +510,13 @@ function drawLabel() {
   if (!auto) { ctx.globalAlpha = 0.75; ctx.font = "15px 'Pretendard Variable',sans-serif"; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('클릭하거나 Space를 눌러 공격', VW / 2, VH - 18); ctx.globalAlpha = 1; }
 }
 function draw() {
-  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
   if (fx4() && !calm) {   // 화면 흔들림(흔들림 양의 제곱) + 치명타 때 살짝 당겨 보기
     const s = trauma * trauma * 14, z = 1 + zoom * 0.035;
     ctx.translate(VW / 2, VH / 2); ctx.scale(z, z); ctx.translate(-VW / 2 + Math.sin(time * 71) * s, -VH / 2 + Math.sin(time * 53 + 2) * s);
   }
-  drawBg(); drawDummy(); drawKnight(); drawFx(); drawNums();
+  drawBg(); drawDummy(); drawHero(); drawShots(); drawFx(); drawNums();
   ctx.restore();
   drawLabel();
 }
@@ -422,14 +527,21 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-// ── 화면(단계·버튼) ──
-const $ = id => document.getElementById(id), stepsEl = $('steps'), card = $('card');
+// ── 화면(단계·직업·버튼) ──
+const $ = id => document.getElementById(id), stepsEl = $('steps'), card = $('card'), clsEl = $('cls');
 stepsEl.innerHTML = STEPS.map((s, i) => `<li><button data-i="${i}"><span class="n">${i + 1}</span><span><span class="tt">${s.tt}</span><span class="ds">${s.ds}</span></span></button></li>`).join('');
+clsEl.insertAdjacentHTML('beforeend', Object.entries(CLASSES).map(([id, c]) => `<button data-c="${id}" aria-pressed="false" title="${c.name} (${c.key.toUpperCase()})"><img src="px/characters/${id}_combat/${id}_idle_1.png" alt="">${c.name}</button>`).join(''));
+function resetStage() {
+  nums.length = bits.length = fxs.length = shots.length = 0; freeze = trauma = 0; combo = 0; autoT = 0.6; autoN = 0; K.ph = 'idle'; K.t = 0; K.queue = false;
+  Object.assign(D, { hp: 60, lag: 60, dead: 0, spawn: 0, hitT: 0, flash: 0, kx: 0, sq: 0, sqv: 0 });   // 새 허수아비로
+}
+function setCls(id) { cls = id; clsEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === id)); resetStage(); saveHash(); }
 function setSound(v) { soundOn = v; $('snd').setAttribute('aria-pressed', v); $('synth').hidden = !v; if (v) audioOn(); }
+const saveHash = () => { try { history.replaceState(null, '', `#${step + 1}${cls === 'knight' ? '' : '-' + cls}`); } catch (e) { } };
 function go(i) {
   step = Math.max(0, Math.min(STEPS.length - 1, i));
   setSound(step === 4);
-  stepsEl.querySelectorAll('button').forEach((b, j) => { b.toggleAttribute('aria-current', j === step); if (j === step) b.setAttribute('aria-current', 'step'); b.classList.toggle('done', j < step); });
+  stepsEl.querySelectorAll('button').forEach((b, j) => { if (j === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('done', j < step); });
   const s = STEPS[step];
   card.innerHTML = `<div class="lv">${step + 1} / ${STEPS.length}단계</div><h1>${s.h}</h1>
     <div class="meter" aria-label="손맛 재료">${METER.map((m, j) => `<span class="${j === step ? 'new' : j < step ? 'on' : ''}">${m}</span>`).join('')}</div>
@@ -439,11 +551,10 @@ function go(i) {
     <p class="tip">${s.tip}</p>
     <div class="nav"><button class="btn" id="prev" ${step ? '' : 'disabled'}>← 이전</button><button class="btn main" id="next" ${step < 4 ? '' : 'disabled'}>다음 단계 →</button></div>`;
   $('prev').onclick = () => go(step - 1); $('next').onclick = () => go(step + 1);
-  nums.length = bits.length = glows.length = 0; freeze = trauma = 0; combo = 0; autoT = 0.6; autoN = 0;
-  Object.assign(D, { hp: 60, lag: 60, dead: 0, spawn: 0, hitT: 0, flash: 0, kx: 0, sq: 0, sqv: 0 });   // 단계마다 새 허수아비로
-  try { history.replaceState(null, '', '#' + (step + 1)); } catch (e) { }
+  resetStage(); saveHash();
 }
 stepsEl.onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+clsEl.onclick = e => { const b = e.target.closest('button'); if (b) setCls(b.dataset.c); };
 const toggle = (id, get, set) => $(id).onclick = () => { set(!get()); $(id).setAttribute('aria-pressed', get()); };
 toggle('auto', () => auto, v => auto = v);
 toggle('slow', () => slow, v => slow = v);
@@ -454,14 +565,17 @@ $('hit').onclick = manual;
 fig.onpointerdown = manual;
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
+  const k = e.key.toLowerCase(), byKey = Object.keys(CLASSES).find(id => CLASSES[id].key === k);
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) manual(); }
   else if (e.key >= '1' && e.key <= '5') go(+e.key - 1);
   else if (e.key === 'ArrowRight') go(step + 1);
   else if (e.key === 'ArrowLeft') go(step - 1);
-  else if (e.key === 's' || e.key === 'S') $('slow').click();
-  else if (e.key === 'm' || e.key === 'M') $('snd').click();
+  else if (byKey) setCls(byKey);
+  else if (k === 's') $('slow').click();
+  else if (k === 'm') $('snd').click();
 });
-go(Math.max(0, Math.min(4, (parseInt(location.hash.slice(1)) || 1) - 1)));
+// 주소: #단계 또는 #단계-직업 (예: #4-wizard)
+{ const [h, c] = location.hash.slice(1).split('-'); if (CLASSES[c]) cls = c; go(Math.max(0, Math.min(4, (parseInt(h) || 1) - 1))); setCls(cls); }
 </script>
 </body>
 </html>
