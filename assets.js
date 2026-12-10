@@ -7,8 +7,12 @@ const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이�
 const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'tiles', 'backgrounds', 'paint'];
 const CHAR_KO = { archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
 const GLAB = { windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
-  slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰' };
-const LOOP_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
+  slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰',
+  meteor: '운석 낙하', tornado: '회오리', earth_spikes: '바위 가시', water_splash: '물보라', holy_pillar: '빛기둥', dark_vortex: '어둠 소용돌이', magic_circle: '마법진', summon_portal: '소환문',
+  critical_hit: '치명타', cross_slash: '십자 베기', sword_wave: '검기', thunder_slam: '번개 강타', shield_bubble: '보호막', poison_cloud: '독구름', frost_nova: '서리 폭발', flame_pillar: '불기둥',
+  firework: '폭죽', gold_burst: '금화 터짐', teleport: '순간이동', rainbow_star: '무지개 별', holy_arrow: '빛 화살', wind_blade: '바람 칼날', acid_ball: '산성 구슬', shadow_bolt: '그림자 화살' };
+const PROJ_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
+const LOOP_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
 // 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
 const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
 const vsel = { walk4: 'down', combat: 'idle' };
@@ -104,7 +108,7 @@ function renderLib() {
   const vis = visibleGroups(), shown = new Set(vis.map(x => x.gi));
   $('#alt').textContent = apack === 'all' ? '전체' : PACKLAB[apack];
   $('#alc').textContent = vis.reduce((a, x) => a + (x.g.anim ? x.g.frames.length : x.fs.length), 0) + '장';
-  const animCard = (g, gi, lab) => `<button class="ac mv" data-g="${gi}" data-i="0" aria-current="${cur.g === gi}" title="${esc(g.lab)} · ${g.frames.length}프레임"><img src="${g.frames[0].src}" alt="" loading="lazy"><i class="cnt">${g.kind === 'walk4' ? '4방향' : g.kind === 'combat' ? '4동작' : g.frames.length + 'f'}</i><span>${esc(lab)}</span></button>`;
+  const animCard = (g, gi, lab) => `<button class="ac mv" data-g="${gi}" data-i="0" aria-current="${cur.g === gi}" title="${esc(g.lab)} · ${g.frames.length}프레임"><img src="${g.frames[g.fx ? Math.min(2, g.frames.length - 1) : 0].src}" alt="" loading="lazy"><i class="cnt">${g.kind === 'walk4' ? '4방향' : g.kind === 'combat' ? '4동작' : g.frames.length + 'f'}</i><span>${esc(lab)}</span></button>`;
   const stillCard = (g, gi, i) => { const f = g.frames[i], u = PX_USED[f.rel];
     return `<button class="ac${g.px ? '' : f.nm.startsWith('fx_') ? ' dk' : ''}" data-g="${gi}" data-i="${i}" aria-current="${cur.g === gi && cur.i === i}" title="${f.nm}.png${u ? ' · 도트 무대에서 씀' : ''}"><img src="${f.src}" alt="" loading="lazy">${u ? '<i class="use">무대</i>' : ''}<span>${esc(nameKo(f))}</span></button>`; };
   let out = '', open = '', lastPack = '';
@@ -238,7 +242,7 @@ function renderPal() {
   $('#vPalN').textContent = used.size ? `32색 중 ${used.size}색` : '32색';
   $('#vTip').textContent = g.kind === 'walk4' ? '방향키로 방향을, Space로 재생을 바꿉니다. 시트는 위에서부터 아래·왼쪽·오른쪽·위 줄, 줄마다 4프레임입니다.'
     : g.kind === 'combat' ? '숫자 1~4로 동작(대기·공격·피격·쓰러짐)을 고릅니다. 오른쪽을 보는 그림이라 왼쪽은 좌우로 뒤집어 쓰세요. 대기만 반복, 나머지는 한 번 재생합니다.'
-    : g.fx ? (LOOP_FX.includes(g.name) ? '날아가는 동안 반복 재생하는 투사체입니다. 오른쪽을 보고 있으니 다른 방향은 회전하거나 뒤집어 쓰세요.' : '한 번 재생하고 사라지는 이펙트입니다. 투명 PNG라 그냥 위에 겹치면 됩니다.')
+    : g.fx ? (PROJ_FX.includes(g.name) ? '날아가는 동안 반복 재생하는 투사체입니다. 오른쪽을 보고 있으니 다른 방향은 회전하거나 뒤집어 쓰세요.' : LOOP_FX.includes(g.name) ? '제자리에서 계속 반복하는 이펙트입니다(회오리·소용돌이·독구름처럼 머무는 것). 끝낼 때 흐리게 지우면 자연스럽습니다.' : '한 번 재생하고 사라지는 이펙트입니다. 투명 PNG라 그냥 위에 겹치면 됩니다.')
     : g.anim ? '프레임을 누르면 그 프레임에서 멈춥니다.' : '모든 도트 에셋은 같은 32색 팔레트를 씁니다. 섞어 써도 색이 어긋나지 않습니다.';
 }
 
