@@ -254,8 +254,10 @@ function draw() {
   base(); const ck = calmK(), amt = trauma * trauma * ck, low = val('lowhp') && pl.hp < 25;
   ctx.fillStyle = '#0e1340'; ctx.fillRect(0, 0, VW, VH);
   ctx.save(); ctx.translate(-cam.x + noise(time, 1) * 14 * amt, -cam.y + noise(time, 5) * 14 * amt);
-  if (low && !calm) ctx.filter = 'saturate(.3)';
-  if (ART.ground) { groundPat = groundPat || ctx.createPattern(ART.ground, 'repeat'); ctx.save(); ctx.scale(0.5, 0.5); ctx.fillStyle = groundPat; ctx.fillRect(0, 0, WW * 2, WH * 2); ctx.restore(); ctx.fillStyle = 'rgba(8,12,40,.5)'; ctx.fillRect(0, 0, WW, WH); }
+  if (ART.ground) {   /* 바닥은 한 번만 캔버스에 구워 두고 매 프레임 그대로 붙임(무늬 채우기를 매번 하면 화면 효과가 캔버스를 복사할 때마다 다시 그려져 느림) */
+    if (!groundPat) { groundPat = document.createElement('canvas'); groundPat.width = WW; groundPat.height = WH; const g = groundPat.getContext('2d'); g.scale(0.5, 0.5); g.fillStyle = g.createPattern(ART.ground, 'repeat'); g.fillRect(0, 0, WW * 2, WH * 2); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(8,12,40,.5)'; g.fillRect(0, 0, WW, WH); }
+    ctx.drawImage(groundPat, 0, 0);
+  }
   else if (pxOn()) pxGround();
   else { ctx.fillStyle = '#18205c'; ctx.fillRect(0, 0, WW, WH); ctx.fillStyle = '#1d2668'; for (let x = 0; x < WW; x += 64) for (let y = 0; y < WH; y += 64) if ((x + y) / 64 % 2 === 0) ctx.fillRect(x, y, 64, 64); }
   if (val('spatialhash')) { const C = 48, seen = new Set(); ctx.fillStyle = 'rgba(107,130,255,.16)'; en.forEach(e => { const k = Math.floor(e.x / C) + ',' + Math.floor(e.y / C); if (!seen.has(k)) { seen.add(k); ctx.fillRect(Math.floor(e.x / C) * C, Math.floor(e.y / C) * C, C - 1, C - 1); } }); }
@@ -295,7 +297,8 @@ function draw() {
     if (n.crit && pxOn()) { const w = pxi('ui/words/crit'); if (w) { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(w, Math.round(n.x - w.width / 2), Math.round(n.y - z * 1.2 - 34), w.width, w.height); ctx.imageSmoothingEnabled = sm; } }
     if (!(pxOn() && pxNum(n.n, n.x, n.y, z * 1.2, 'center', null, n.crit ? 'ui/font_crit/crit_' : null))) gtext(n.crit ? n.n + '!' : n.n, n.x, n.y, z, n.crit ? '#ffd23f' : '#fff'); });
   words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; const im = w.img && pxi(w.img); if (im) { const k = w.t < 0.1 ? 2.6 - w.t * 6 : 2, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, w.x - im.width * k / 2, w.y - w.t * 24 - im.height * k / 2, im.width * k, im.height * k); ctx.imageSmoothingEnabled = sm; } else gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
-  ctx.filter = 'none'; ctx.restore();
+  if (low && !calm) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.7; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, WW, WH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }   /* 체력 위기 흑백: 그림마다 filter를 걸면 수백 번 따로 그려져 느려짐 → 다 그린 뒤 한 번에 채도 70% 빼기 */
+  ctx.restore();
   // 화면 밖 표시
   if (val('offscreen')) en.forEach(e => {
     const sx = e.x - cam.x, sy = e.y - cam.y; if (sx > -8 && sx < VW + 8 && sy > -8 && sy < VH + 8) return;
