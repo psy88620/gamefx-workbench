@@ -160,7 +160,7 @@ var FX_shake = require('./fxlib/shake.js');
 | `stickcurve` | 스틱 응답 곡선 | [stickcurve.js](stickcurve.js) | 무리 전투 | 켜기/끄기 | 아날로그 스틱 원값 |
 | `rewind` | 되감기 | [rewind.js](rewind.js) | 퍼즐 | 켜기/끄기 | 복사 가능한 게임 상태, 상태 복원 함수, 2D 캔버스, Web Audio(선택) |
 | `lastmove` | 마지막 수 경고 | [lastmove.js](lastmove.js) | 퍼즐 | 켜기/끄기 | 남은 수, 판 사각형, 2D 캔버스 |
-| `prefabroom` | 손으로 만든 방 조합 | [prefabroom.js](prefabroom.js) | 방 생성 | 켜기/끄기 | 방 조각(문자열 줄), 타일 그리기(또는 2D 캔버스), (선택) 시드 난수 |
+| `prefabroom` | 손으로 만든 방 조합 | [prefabroom.js](prefabroom.js) | 맵 생성 | 켜기/끄기 | 방 조각(문자열 줄), 타일 그리기(또는 2D 캔버스), (선택) 시드 난수 |
 | `telegraph` | 공격 예고 | [telegraph.js](telegraph.js) | 무리 전투 | 켜기/끄기 | 공격 실행 콜백, 2D 캔버스(바닥), 게임 dt |
 | `bgm` | 배경음악 루프 | [bgm.js](bgm.js) | 모든 장면 | 음량 60% (10~100) | Web Audio AudioContext, 곡 AudioBuffer 목록(이름 → 버퍼) |
 | `rain` | 비 | [rain.js](rain.js) | 마을 | 켜기/끄기 | 2D 캔버스(화면 위), 게임 dt, 화면 크기 |

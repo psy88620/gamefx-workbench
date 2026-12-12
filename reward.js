@@ -1,6 +1,7 @@
-/* 보상 UI: 등급 상자가 열리고 아이템 카드 5장이 나옴 → 받기 버튼 → 아이템이 가방으로 날아감 → 골드가 오름 → 레벨 업.
-   한 주기 4.4초를 되풀이, 무대를 누르면 바로 다시 엶. 그림은 game-assets 도트(상자·아이콘·창·버튼·막대·숫자 글꼴·쿨다운·LEVEL UP 글자)
-   보이는 연출: beam·levelup·rarity·shine·btnpress·cooldown·countup·popup·stagger·toast·ease·arc */
+/* 보상 UI(훈련장 위에 뜨는 보상 화면): 허수아비를 쓰러뜨리면 등급 상자가 열리고 아이템 카드 5장 → 받기 버튼 → 가방으로 → 골드 → 레벨 업.
+   한 번에 4.4초. 그림은 game-assets 도트(상자·아이콘·창·버튼·막대·숫자 글꼴·쿨다운·LEVEL UP 글자)
+   보이는 연출: beam·levelup·rarity·shine·btnpress·cooldown·countup·popup·stagger·toast·ease·arc
+   window.REWARD = { open(), on(): 지금 떠 있는지, step(dt), draw() } — scene-arena.js가 부름 */
 (() => {
 const CYCLE = 4.4;                                // 한 주기(초)
 const CHEST = [400, 112], BAG = [740, 395];       // 상자·가방 자리
@@ -21,7 +22,7 @@ const POOL = [
 // 화면 아래 스킬 3개: 아이콘, 쿨타임(초)
 const SKILLS = [['magic/red_spellbook', 1.2], ['status/haste', 1.9], ['status/shield', 2.6]];
 
-let T = 0, t = 0, items = [], toasts = [], gold = 1250, shown = 1250, cFrom = 1250, cT0 = -9, cEnd = -9;
+let T = 0, t = 9, items = [], toasts = [], gold = 1250, shown = 1250, cFrom = 1250, cT0 = -9, cEnd = -9;
 let lv = 7, xp = 0, xpShown = 0, levelAt = -9, levelDone = true, lvT0 = -9, bagT = -9;
 
 const clamp = x => Math.max(0, Math.min(1, x));
@@ -50,7 +51,6 @@ function arrive(it) {
 }
 function step(dt) {
   T += dt; t += dt;
-  if (t >= CYCLE) start();
   if (t >= 0.05 && t - dt < 0.05) tone(180, 420, 0.25, 0.08, 'triangle');   // 상자 열림
   if (t >= PRESS_T && t - dt < PRESS_T) tone(600, 300, 0.06, 0.06, 'square'); // 버튼
   items.forEach(it => { if (!it.got && t >= flyStart(it.i) + FLY_D) arrive(it); });
@@ -62,10 +62,8 @@ function step(dt) {
 
 // ── 그리기 도우미 ──
 function scaled(x, y, k, fn) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); fn(); ctx.restore(); }
-function backdrop() {
-  ctx.fillStyle = '#120f1c'; ctx.fillRect(0, 0, VW, VH);
-  const bg = pxi('backgrounds/castle/castle_night'); if (bg) ctx.drawImage(bg, -40, 0, 880, 450);
-  ctx.fillStyle = 'rgba(10,8,22,.55)'; ctx.fillRect(0, 0, VW, VH);
+function backdrop() {   // 훈련장을 어둡게 덮음(들어올 때·나갈 때 0.2초 페이드)
+  ctx.fillStyle = `rgba(10,8,22,${0.7 * clamp(Math.min(t, CYCLE - t) / 0.2)})`; ctx.fillRect(0, 0, VW, VH);
 }
 function chest() {
   const f = t < 0.05 ? 1 : 1 + Math.min(3, Math.floor((t - 0.05) / 0.1));
@@ -194,14 +192,14 @@ function levelUp() {
   ctx.globalAlpha = 1;
 }
 function draw() {
-  base(); backdrop(); chest(); windowPanel();
+  if (t >= CYCLE) return;
+  ctx.save(); backdrop(); chest(); windowPanel();
   items.forEach(beam); items.forEach(card);
   button(); bag(); skills(); items.forEach(flying);
   hud(); toastList(); levelUp();
-  gtext('상자 열기 → 받기 → 가방으로 → 골드 → 레벨 업 · 무대를 누르면 다시 열기', VW / 2, VH - 6, 12, 'rgba(255,255,255,.8)');
+  ctx.restore();
 }
 POOL.flat().forEach(p => pxi('icons/' + p[0])); SKILLS.forEach(s => pxi('icons/' + s[0]));   // 그림 미리 불러 두기
-['ui/words/level_up', 'ui/hud/cursor_hand', 'icons/tools/backpack', 'backgrounds/castle/castle_night'].forEach(pxi);
-start();
-STAGES.reward = { step, draw, tap: start };
+['ui/words/level_up', 'ui/hud/cursor_hand', 'icons/tools/backpack'].forEach(pxi);
+window.REWARD = { open: () => { start(); }, on: () => t < CYCLE, step: dt => { if (t < CYCLE) step(dt); }, draw };
 })();

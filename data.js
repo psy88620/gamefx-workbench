@@ -311,11 +311,11 @@ var LIVE = {
 };
 
 /* 무대 장면. 목록에 없는 연출은 훈련장(arena)에서 보임. 'all' = 화면 전체 효과(post.js), 모든 장면에서 보임 */
-var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['kairen', '카이렌 액션'], ['skills', '스킬·상태'], ['puzzle', '퍼즐'], ['rooms', '방 생성'], ['mapgen', '맵 생성'], ['stealth', '잠입 AI'], ['village', '마을'], ['runner', '달리기'], ['physics', '물리'], ['reward', '보상 UI']];
+var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['kairen', '카이렌 액션'], ['skills', '스킬·상태'], ['puzzle', '퍼즐'], ['mapgen', '맵 생성'], ['stealth', '잠입 AI'], ['village', '마을'], ['runner', '달리기']];
 var SCENE_OF = {
   hitdir: 'horde', offscreen: 'horde', lowhp: 'horde', dodge: 'horde', graze: 'horde', aimassist: 'horde', director: 'horde',
   spawnwarn: 'horde', spatialhash: 'horde', xpbar: 'horde', speedblur: 'horde', stickcurve: 'horde',
-  rewind: 'puzzle', lastmove: 'puzzle', prefabroom: 'rooms', telegraph: 'horde',
+  rewind: 'puzzle', lastmove: 'puzzle', prefabroom: 'mapgen', telegraph: 'horde',
   rain: 'village', snow: 'village', fog: 'village',
   parallax: 'runner', coyote: 'runner', buffer: 'runner', varjump: 'runner', landdust: 'runner',
   chroma: 'all', bloom: 'all', vignette: 'all', grade: 'all', grain: 'all', pixel: 'all', crt: 'all', dither: 'all', fade: 'all', iris: 'all', wipe: 'all', dissolve: 'all', letterbox: 'all',
@@ -323,8 +323,8 @@ var SCENE_OF = {
   sk_charge: 'skills', sk_muzzle: 'skills', sk_trail: 'skills', sk_homing: 'skills', sk_boom: 'skills', sk_laser: 'skills', sk_pattern: 'skills', sk_casing: 'skills', sk_chain: 'skills', sk_pierce: 'skills', sk_split: 'skills', sk_scorch: 'skills', st_poison: 'skills', st_burn: 'skills', st_freeze: 'skills', st_shock: 'skills', st_slow: 'skills', st_stun: 'skills', st_heal: 'skills', st_shield: 'skills', st_aura: 'skills', st_icons: 'skills', st_dotnum: 'skills',
   patrol: 'stealth', vision: 'stealth', top_hear: 'stealth', alert: 'stealth', chase: 'stealth', top_lastseen: 'stealth', fsm: 'stealth', astar: 'stealth', flowfield: 'stealth', boids: 'stealth', top_flank: 'stealth', top_avoid: 'stealth',
   seed: 'mapgen', noise: 'mapgen', map_biome: 'mapgen', cave: 'mapgen', walk: 'mapgen', bsp: 'mapgen', wfc: 'mapgen', poisson: 'mapgen', map_flood: 'mapgen', map_connect: 'mapgen', autotile: 'mapgen', map_exit: 'mapgen',
-  bounce: 'physics', friction: 'physics', rope: 'physics', cloth: 'physics', ragdoll: 'physics', water: 'physics', phys_buoy: 'physics', phys_jelly: 'physics', phys_blast: 'physics', trajpreview: 'physics', ikleg: 'physics', tail: 'physics', lookat: 'physics', lean: 'physics', eyes: 'physics', creature_breath: 'physics', creature_bob: 'physics', creature_blink: 'physics',
-  beam: 'reward', levelup: 'reward', rarity: 'reward', shine: 'reward', btnpress: 'reward', cooldown: 'reward', countup: 'reward', popup: 'reward', stagger: 'reward', toast: 'reward', ease: 'reward', arc: 'reward',
+  bounce: 'runner', friction: 'runner', rope: 'runner', cloth: 'runner', ragdoll: 'runner', water: 'runner', phys_buoy: 'runner', phys_jelly: 'runner', phys_blast: 'runner', trajpreview: 'runner', ikleg: 'runner', tail: 'runner', lookat: 'runner', lean: 'runner', eyes: 'runner', creature_breath: 'runner', creature_bob: 'runner', creature_blink: 'runner',
+  beam: 'arena', levelup: 'arena', rarity: 'arena', shine: 'arena', btnpress: 'arena', cooldown: 'arena', countup: 'arena', popup: 'arena', stagger: 'arena', toast: 'arena', ease: 'arena', arc: 'arena',
   apex: 'runner', fallmul: 'runner', fastfall: 'runner', play_maxfall: 'runner', corner: 'runner', ledge: 'runner', walljump: 'runner', accel: 'runner', platsnap: 'runner', rundust: 'runner',
   ambient: 'village', daynight: 'village', light2d: 'village', flicker: 'village', wind: 'village', lightning: 'village', typewriter: 'village', smoke: 'village',
   pz_swap: 'puzzle', pz_bad: 'puzzle', pz_flash: 'puzzle', pz_pop: 'puzzle', pz_burst: 'puzzle', pz_fall: 'puzzle', pz_stagger: 'puzzle', pz_combo: 'puzzle', pz_score: 'puzzle', pz_hint: 'puzzle', pz_bomb: 'puzzle', pz_shake: 'puzzle',

@@ -1,4 +1,5 @@
-/* 방 생성: 손으로 만든 방 조각을 이어 붙이기 vs 무작위 사각형 */
+/* 맵 생성의 'prefabroom' 생성기: 손으로 만든 방 조각을 이어 붙임(장치·상자·문·열쇠까지 그림).
+   window.ROOMS = { gen(), step(dt), draw() } — scene-mapgen.js가 이 생성기 차례일 때 부름 */
 (() => {
 const T0 = 18, GW = 42, GH = 22, OY = 20;
 // 손으로 그린 방 틀: # 벽, . 바닥, c·v·g 나무·은·금 상자, t 횃불, s 가시, w 물, L 용암, p 독 늪, > 계단, x 함정, b 부서지는 상자, o 출구 포탈, l 레버, P 깨지는 항아리, K 열쇠(주우면 사라짐)
@@ -18,7 +19,7 @@ PREFAB.push(
 let grid, rooms, t = 0, reveal = 0, mode = null, genPx = false, heard = 0, rang = new Set();
 function gen() {
   grid = Array.from({ length: GH }, () => Array(GW).fill(' ')); rooms = []; reveal = 0; genPx = pxOn(); heard = 0; rang = new Set();
-  mode = val('prefabroom') ? 'prefab' : 'random';
+  mode = 'prefab';
   for (let k = 0; k < 40 && rooms.length < 6; k++) {
     let w, h, tpl = null, name = '';
     if (mode === 'prefab') { const p = PREFAB[Math.floor(Math.random() * PREFAB.length)]; name = p[0]; tpl = p[1]; h = tpl.length; w = tpl[0].length; }
@@ -61,7 +62,7 @@ function step(dt) {
     heard = n; const s = SND_OF[c]; if (!s || rang.has(c)) continue; rang.add(c); snd(s, 0.35);
     if (c === 'k') { setTimeout(() => snd('key_pickup', 0.35), 700); setTimeout(() => snd('unlock', 0.4), 1300); }   // 열쇠를 줍고 문을 엶
   }
-  if (t > 4.2 || genPx !== pxOn() || mode !== (val('prefabroom') ? 'prefab' : 'random')) { t = 0; gen(); }
+  if (genPx !== pxOn()) { t = 0; gen(); }
 }
 function draw() {
   bgm('dungeon'); base(); ctx.fillStyle = pxOn() ? '#1a1420' : '#070a1c'; ctx.fillRect(0, 0, VW, VH);
@@ -103,5 +104,5 @@ function draw() {
   gtext(mode === 'prefab' ? '손으로 만든 방을 이어 붙임' : '무작위 사각형 방', 400, VH - 12, 15, '#fff');
 }
 gen();
-STAGES.rooms = { step, draw, tap: () => { t = 0; gen(); } };
+window.ROOMS = { gen: () => { t = 0; gen(); }, step, draw };
 })();

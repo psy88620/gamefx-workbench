@@ -1,5 +1,5 @@
 /* 맵 생성: 16px 타일 50×28칸 맵을 몇 초마다 새로 만들며 만드는 과정을 단계별로 보여 줌. 누르면 다시 만들기
-   생성기(cave·walk·bsp·wfc·noise)는 켜진 것을 한 판씩 돌아가며 씀. 하나도 없으면 무작위 사각형 방(복도 없음)
+   생성기(prefabroom·cave·walk·bsp·wfc·noise, 방 조각은 mapgen-rooms.js)는 켜진 것을 한 판씩 돌아가며 씀. 하나도 없으면 무작위 사각형 방(복도 없음)
    뒤처리(map_flood → map_connect → map_biome → poisson → map_exit)는 켜진 것만 생성 뒤에 0.5초씩 덧붙음
    autotile은 네모 타일 대신 동굴·풀·물가 오토타일, seed는 시드 3개를 돌려 같은 맵이 되풀이됨. 도트 그림만 씀 */
 (() => {
@@ -7,8 +7,8 @@ const TS = 16, GW = 50, GH = 28, OY = 1;              // 타일 크기, 칸 수(
 const GEN_T = 1.6, POST_T = 0.5, HOLD = 1.8;           // 생성 과정, 뒤처리 한 단계, 다 만든 뒤 보여 주는 시간(초)
 const SEEDS = [1234, 5678, 9012];                      // 시드 고정: 이 셋을 차례로 → 3판마다 같은 맵
 const CAVE_FILL = 0.45, CAVE_ITER = 5, WALK_FILL = 0.38, POIS_R = 3, SMALL = 20;   // 동굴 처음 벽 비율·반복, 걷기로 팔 비율, 포아송 최소 거리(칸), connect와 함께일 때 flood가 지우는 구역 크기(칸 미만)
-const GENS = [['cave', '셀룰러 오토마타 동굴'], ['walk', '랜덤 워크'], ['bsp', 'BSP 던전'], ['wfc', 'WFC'], ['noise', '노이즈 지형']];
-const IDS = ['seed', 'noise', 'map_biome', 'cave', 'walk', 'bsp', 'wfc', 'poisson', 'map_flood', 'map_connect', 'autotile', 'map_exit'];
+const GENS = [['prefabroom', '손으로 만든 방 조각'], ['cave', '셀룰러 오토마타 동굴'], ['walk', '랜덤 워크'], ['bsp', 'BSP 던전'], ['wfc', 'WFC'], ['noise', '노이즈 지형']];
+const IDS = ['prefabroom', 'seed', 'noise', 'map_biome', 'cave', 'walk', 'bsp', 'wfc', 'poisson', 'map_flood', 'map_connect', 'autotile', 'map_exit'];
 // 칸 값: -1 아직 안 정함, 0 벽, 1 바닥(땅), 2 물, 3 산, 4 모래
 const WALK = v => v === 1 || v === 4;
 const BIOME = [['숲', '#5fc45a'], ['사막', '#f0c85a'], ['눈', '#eef4ff']];
@@ -159,6 +159,7 @@ function build() {
   const gens = GENS.filter(g => val(g[0])), g = gens.length ? gens[n % gens.length] : ['rooms', '무작위 사각형 방'];
   const seed = val('seed') ? SEEDS[n % SEEDS.length] : Math.floor(Math.random() * 1e9);
   R = mul(seed); n++; t = 0;
+  if (g[0] === 'prefabroom' && window.ROOMS) { M = { gen: g[0], name: g[1], ext: true, end: 4.2, steps: [] }; ROOMS.gen(); return; }   /* 방 조각은 mapgen-rooms.js가 만들고 그림(뒤처리 단계 없음) */
   M = { gen: g[0], name: g[1], seed, over: g[0] === 'wfc' || g[0] === 'noise', h: vnoise(12), m: vnoise(9), steps: [] };
   M.frames = { rooms: genRooms, cave: genCave, walk: genWalk, bsp: genBsp, wfc: genWfc, noise: () => genNoise(M.h) }[g[0]]();
   let cur = M.frames[M.frames.length - 1].cells;
@@ -199,7 +200,7 @@ function build() {
 function step(dt) {
   const k = IDS.map(val).join('');
   if (k !== key || !M) { key = k; build(); }   // 스위치를 바꾸면 바로 다시 만듦
-  t += dt; if (t > M.end) build();
+  t += dt; if (M.ext) ROOMS.step(dt); if (t > M.end) build();
 }
 
 // ── 그리기 ──
@@ -247,6 +248,7 @@ function draw() {
   base(); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#0d0f16'; ctx.fillRect(0, 0, VW, VH);
   if (!M) return;
+  if (M.ext) { ROOMS.draw(); return; }
   // 지금 어느 단계인지: si = -1 생성 중, 0.. 뒤처리 단계, steps.length = 완성
   const inGen = t < GEN_T, si = inGen ? -1 : Math.min(M.steps.length, Math.floor((t - GEN_T) / POST_T)), sp = inGen ? t / GEN_T : (t - GEN_T) / POST_T - si;
   const st = M.steps[si], done = k => M.steps.findIndex(s => s.k === k) < si && M.steps.some(s => s.k === k);

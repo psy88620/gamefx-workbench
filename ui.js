@@ -21,11 +21,11 @@ const ENG = {
   phaser: ['Phaser 3', '히트스톱은 time.timeScale과 physics pause, 흔들림은 cameras.main.shake, 움직임은 this.tweens로.'],
 };
 if (!ENG[engine]) engine = 'unity';
-let view = 'on', filt = 'all', sel = 'hitstop';
+let view = 'here', filt = 'all', sel = 'hitstop';
 function setOn(id, v) { on = { ...on }; if (v == null) delete on[id]; else on[id] = v; save(); renderAll(); }
 
 // ── 장면 탭 ──
-const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', rooms: '다시 만들기', village: '낮·저녁·밤 바꾸기', runner: '점프', kairen: '공격', skills: '스킬 쓰기', mapgen: '다시 만들기', stealth: '소리 내기', physics: '밀어 보기', reward: '상자 열기' };
+const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', village: '낮·저녁·밤 바꾸기', runner: '점프', kairen: '공격', skills: '스킬 쓰기', mapgen: '다시 만들기', stealth: '소리 내기' };
 function setScene(k) {
   if (!STAGES[k]) return;
   scene = k; save();
@@ -33,7 +33,7 @@ function setScene(k) {
   $('#hitLab').textContent = TAP[k];
   $('#fig').setAttribute('aria-label', `${sceneName(k)} 무대. 누르면 ${TAP[k]}`);
   $('#tl').hidden = k !== 'arena';
-  renderArt(); renderPrompt();   // 지시문의 그림 안내가 장면(카이렌은 일러스트 띠)에 따라 바뀜
+  renderArt(); renderPrompt(); if (typeof renderNav === 'function') { renderNav(); renderList(); }   // 지시문의 그림 안내가 장면(카이렌은 일러스트 띠)에 따라 바뀜
 }
 // ── 그림체: 일러스트 / 도트 ──
 function renderArt() {
@@ -47,7 +47,8 @@ $('#scenes').onclick = e => { const b = e.target.closest('[data-sc]'); if (b) se
 
 // ── 오른쪽: 묶음과 목록 ──
 function renderNav() {
-  const items = [['on', '켜진 연출', Object.keys(on).length], ['all', '전체', FX.length], ...GROUPS.map(g => [g[0], g[1], FX.filter(f => f.g === g[0]).length])];
+  const here = f => { const s = sceneOf(f.id); return s === scene || s === 'all'; };
+  const items = [['here', '이 장면', FX.filter(here).length], ['on', '켜진 연출', Object.keys(on).length], ['all', '전체', FX.length], ...GROUPS.map(g => [g[0], g[1], FX.filter(f => f.g === g[0]).length])];
   $('#nav').innerHTML = items.map(([k, n, c]) => `<button class="ni" data-v="${k}" aria-current="${view === k}">${n}<i>${c}</i></button>`).join('');
   $('#meta').textContent = `${Object.keys(on).length} / ${FX.length}`;
 }
@@ -79,13 +80,13 @@ function row(f) {
 }
 function renderList() {
   const q = $('#q').value.trim().toLowerCase();
-  const keep = f => (view === 'all' || (view === 'on' ? on[f.id] != null : f.g === view)) && (!q || (f.ko + f.en + f.d + f.id + (f.t || '')).toLowerCase().includes(q))
+  const keep = f => (view === 'all' || (view === 'here' ? [scene, 'all'].includes(sceneOf(f.id)) : view === 'on' ? on[f.id] != null : f.g === view)) && (!q || (f.ko + f.en + f.d + f.id + (f.t || '')).toLowerCase().includes(q))
     && (filt === 'all' || (filt === 'live' && LIVE[f.id]) || (filt === 'n' && f.src === 'n'));
   const list = FX.filter(keep);
   const g = GROUPS.find(x => x[0] === view);
-  $('#lt').textContent = view === 'on' ? '켜진 연출' : view === 'all' ? '전체' : g[1];
+  $('#lt').textContent = view === 'here' ? `「${sceneName(scene)}」 연출` : view === 'on' ? '켜진 연출' : view === 'all' ? '전체' : g[1];
   $('#lc').textContent = `${list.length}개`;
-  const grouped = view === 'on' || view === 'all';
+  const grouped = view === 'here' || view === 'on' || view === 'all';
   $('#list').innerHTML = !list.length ? '<p class="none">맞는 연출이 없습니다. 검색어를 지우거나 보기를 「전체」로 바꿔 보세요</p>'
     : grouped ? GROUPS.map(([k, n]) => { const l = list.filter(f => f.g === k); return l.length ? `<div class="gh">${n}</div>` + l.map(row).join('') : ''; }).join('')
     : list.map(row).join('');

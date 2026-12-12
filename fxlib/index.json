@@ -1258,7 +1258,7 @@
     "ko": "손으로 만든 방 조합",
     "en": "handmade room stitching",
     "d": "직접 만든 방 조각을 규칙대로 이어 붙여 무작위와 디자인을 함께",
-    "scene": "rooms",
+    "scene": "mapgen",
     "file": "prefabroom.js",
     "global": "FX_prefabroom",
     "needs": [

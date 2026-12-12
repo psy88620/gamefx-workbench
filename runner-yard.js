@@ -1,8 +1,9 @@
-/* 물리 놀이터: 옆에서 본 바위 턱 위의 물리 소품들 + 앞 땅을 걸어다니는 절차적 도마뱀
+/* 달리기 코스의 '물리 장치 구간'(장면 scene-runner.js가 한 바퀴마다 높은 대지 위에 그림). 원래 물리 장면을 옮긴 것.
    물리: bounce·friction·rope·cloth·ragdoll·water·phys_buoy·phys_jelly·phys_blast·trajpreview
    생물: ikleg·tail·lookat·lean·eyes·creature_breath·creature_bob·creature_blink
    사건(대포 조준·발사, 상자 밀기, 해골 쓰러짐, 슬라임 점프, 폭탄, 바람, 걷기·멈춤)은 스위치와 상관없이 4초마다 늘 돌고,
-   스위치는 반응만 바꿈(그래서 하나만 켜도 차이가 보임). 물리는 1/120초 고정 보조 스텝 */
+   스위치는 반응만 바꿈. 좌표는 이 구간 안(턱 윗면 y=320, 폭 800). 물리는 1/120초 고정 보조 스텝
+   window.YARD = { step(dt), draw(ox, oy): 구간 왼쪽 위를 화면 (ox, oy)에 두고 그림, LY, P0, P1, PB, W } */
 (() => {
 // ── 수치(fxspec 설명과 같은 값) ──
 const H = 1 / 120, G = 900, CYC = 4;                       // 보조 스텝, 중력(px/s²), 사건 주기(초)
@@ -225,7 +226,6 @@ function crStep(dt) {
 function step(dt) {
   const pt = t; t += dt; const n = Math.floor(t / CYC), ph = t % CYC, pph = pt % CYC;
   const at = s => pph <= ph ? pph < s && s <= ph : s > pph || s <= ph;
-  bgm('town');
   if (at(0.05)) aim = shot(rnd(690, 740));
   if (at(0.2) && n > 0 && n % 3 === 0) { barrel.x = 322; barrel.y = 190; barrel.vx = barrel.vy = 0; }   // 12초마다 통을 다시 던짐
   if (at(0.4)) { crate.vx = crate.x > 632 ? -KICK : KICK; addFx('footstep_dust', crate.x - Math.sign(crate.vx) * 20, LY - 10, 48); say('밀기', crate.x, LY - 44); }
@@ -246,9 +246,6 @@ const tile = (rel, x, y) => { const im = pxi(rel); if (im) ctx.drawImage(im, x, 
 function line(pts, w, col) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
 function blob(x, y, r, col) { ctx.fillStyle = col; circ(x, y, r); }
 function drawWorld() {
-  ctx.fillStyle = '#5fb0f0'; ctx.fillRect(0, 0, VW, VH);
-  ['far', 'mid'].forEach(k => { const im = pxi('backgrounds/forest/forest_' + k); if (im) ctx.drawImage(im, 0, 0, 880, 450); });
-  ctx.fillStyle = 'rgba(26,20,32,0.25)'; ctx.fillRect(0, 0, VW, VH);   // 소품이 돋보이게 배경을 살짝 어둡게
   // 사슬 걸이(나무 기둥과 들보)
   ctx.lineCap = 'butt';
   ctx.fillStyle = K.ink; ctx.fillRect(94, 30, 88, 14); ctx.fillRect(162, 30, 16, LY - 30);
@@ -257,16 +254,6 @@ function drawWorld() {
   // 깃대
   ctx.fillStyle = K.ink; ctx.fillRect(POLE[0] - 5, POLE[1] - 10, 7, LY - POLE[1] + 10); ctx.fillStyle = K.woodL; ctx.fillRect(POLE[0] - 4, POLE[1] - 9, 5, LY - POLE[1] + 9);
   blob(POLE[0] - 1.5, POLE[1] - 12, 5, K.ink); blob(POLE[0] - 1.5, POLE[1] - 12, 3.5, K.gold);
-}
-function drawLedge() {
-  ctx.fillStyle = '#1e5a55'; ctx.fillRect(P0, LY, P1 - P0, PB - LY);   // 웅덩이 안쪽 벽
-  for (let x = 0; x < VW; x += 32) for (let y = LY; y < 416; y += 32) {
-    const inPool = x >= P0 && x < P1; if (inPool && y < PB) continue;
-    let k = y === LY || (inPool && y === PB) ? 'n' : 'c';
-    if (x === P0 - 32 && y < PB) k = y === LY ? 'ne' : 'e'; if (x === P1 && y < PB) k = y === LY ? 'nw' : 'w';
-    tile('tiles/cave/cave_' + k, x, y);
-  }
-  ctx.fillStyle = K.ink; ctx.fillRect(0, LY - 2, P0, 2); ctx.fillRect(P1, LY - 2, VW - P1, 2);
 }
 function drawRope() {
   const pts = val('rope') ? rope : rope.map((_, i) => ({ x: RA[0], y: RA[1] + i * ROPE_L }));
@@ -403,20 +390,21 @@ function drawCreature() {
   ctx.fillStyle = K.wing; ctx.fillRect(bf.x - 1 - fw, bf.y - 5, fw, 5); ctx.fillRect(bf.x + 1, bf.y - 5, fw, 5);
   ctx.fillStyle = K.wing2; ctx.fillRect(bf.x - 1 - fw * 0.7, bf.y, fw * 0.7, 3); ctx.fillRect(bf.x + 1, bf.y, fw * 0.7, 3);
 }
-function draw() {
-  base(); ctx.imageSmoothingEnabled = false;
+function draw(ox, oy) {
+  if (ox > VW + 40 || ox < -840) return;
+  ctx.save(); ctx.translate(Math.round(ox), Math.round(oy)); ctx.imageSmoothingEnabled = false;
   drawWorld(); drawRope(); drawCloth();
-  drawLedge(); drawPool(); drawRag(); drawJelly();
+  drawPool(); drawRag(); drawJelly();
   sprPx('objects/decor/crate', Math.round(crate.x), LY - 16, 32);
   if (val('friction') && Math.abs(crate.vx) > 30) sprPx(`effects/footstep_dust/footstep_dust_${1 + Math.floor(t * 12) % 4}`, Math.round(crate.x - Math.sign(crate.vx) * 18), LY - 8, 32);
   if (ball) sprPx('objects/decor/boulder', Math.round(ball.x), Math.round(ball.y), 32, false, false, ball.rot);
   drawCannon(); drawTraj(); drawBomb();
   fx.forEach(e => sprPx(`effects/${e.k}/${e.k}_${1 + Math.floor(e.t * e.fps)}`, Math.round(e.x), Math.round(e.y), e.s));
   rings.forEach(r => { ctx.globalAlpha = 1 - r.t / 0.6; ctx.strokeStyle = K.belly; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.R * ease3(Math.min(1, r.t / 0.4)), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; });
-  drawGround(); drawCreature();
+  drawCreature();
   words.forEach(w => { ctx.globalAlpha = 1 - w.t * w.t; gtext(w.s, w.x, w.y - w.t * 30, 18, w.col); ctx.globalAlpha = 1; });
-  gtext('누르면 가운데에서 밀기', VW - 10, 24, 15, '#fff', 'right');
+  ctx.restore();
 }
 reset();
-STAGES.physics = { step, draw, tap: () => boom(TX, TY, TR, TS, false) };
+window.YARD = { reset, step, draw, push: () => boom(TX, TY, TR, TS, false), LY, P0, P1, PB, W: 800 };
 })();

@@ -4,7 +4,8 @@ const GY = 360, KX = 350, DX = 480, Z = 1.25; // Z: 인물 확대 배율
 const K = { x: KX, wx: 0, ph: 'idle', t: 0, a: -1, lean: 0, sx: 1, sy: 1, rx: 0, rv: 0, ghosts: [], prevA: -1, kf: 1, walk: null, elem: 'fire', from: 0 };
 const D = { x: 0, v: 0, ay: 0, avy: 0, hp: 60, lag: 60, lagT: 0, flash: 0, sx: 1, sy: 1, svx: 0, tilt: 0, dead: 0, gg: 0, ggT: 0, groggy: 0, ctr: null, st: null };
 let P = [], rings = [], nums = [], coins = [], flies = [], marks = [], dists = [], puffs = [], words = [], steps = [], sndv = null;
-let freeze = 0, slowT = 0, slowS = 1, trauma = 0, kickX = 0, zoomP = 0, radialT = 0, invT = 0, whiteT = 0, kill = 0, time = 0, autoT = 0.6;
+const REWARD_IDS = ['beam', 'levelup', 'rarity', 'shine', 'btnpress', 'cooldown', 'countup', 'popup', 'stagger', 'toast', 'ease', 'arc'];   // reward.js 연출
+let rewardT = 0, freeze = 0, slowT = 0, slowS = 1, trauma = 0, kickX = 0, zoomP = 0, radialT = 0, invT = 0, whiteT = 0, kill = 0, time = 0, autoT = 0.6;
 let comboN = 0, comboT = 0, comboP = 0, gold = 0, goldP = 0, lastHit = { x: 452, y: 268 }, nAtk = 0, pips = 0, queued = false, ignoreT = 0, chest = null;
 const PFX = pxFxList();   // 도트: 8프레임 베기·타격·치명타
 const wallX = () => DX + 40 + Math.max(24, val('knock') * 0.6);
@@ -65,6 +66,7 @@ function hit() {
   if (killing) {
     D.dead = 0.0001; pips = 0; D.st = null; snd('break_wood', 0.6);
     if (val('killcam')) { kill = 0.7; slowT = 0; }
+    if (REWARD_IDS.some(val)) rewardT = val('chest') ? 1.5 : 0.5;   /* 보상 화면(상자가 열린 뒤) */
     if (val('chest')) chest = { x: DX + D.x, y: 160, vy: 0, ph: 'fall', t: 0 };
     else if (val('coinburst')) burstCoins(DX, 262, on.coinburst);
     if (val('turnflip') || val('stepsync')) K.walk = { t: 0, f0: 1, next: 0 };
@@ -105,6 +107,7 @@ function stepWalk(g) {
 
 function step(dt) {
   time += dt; PFX.step(dt); bgm('dungeon');
+  if (window.REWARD) { if (rewardT > 0 && (rewardT -= dt) <= 0) REWARD.open(); REWARD.step(dt); }
   if (sndv) sndv.t += dt;
   trauma = Math.max(0, trauma - 1.6 * dt); kickX *= Math.exp(-28 * dt); zoomP *= Math.exp(-10 * dt);
   radialT -= dt; invT -= dt; whiteT -= dt; ignoreT -= dt;
@@ -228,6 +231,7 @@ function draw() {
   if (radialT > 0 && ck === 1) { ctx.setTransform(1, 0, 0, 1, 0, 0); const cx = DX * sc * dpr, cy = 262 * sc * dpr; ctx.globalAlpha = 0.28; for (const k of [1.04, 1.09]) ctx.drawImage(cv, cx - cx * k, cy - cy * k, cw * k, ch * k); ctx.globalAlpha = 1; }
   if (invT > 0 && !calm) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch); ctx.globalCompositeOperation = 'source-over'; }
   if (whiteT > 0 && !calm) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(0, 0, cw, ch); }
+  if (window.REWARD) { base(); REWARD.draw(); }
 }
 // 기사 공격 자세 4장(Higgsfield): [발 가운데 x, 높이, 너비] — 모두 같은 배율(서 있는 자세 키 360)
 const POSE = [[81.8, 361, 189], [92.5, 393, 195], [121.2, 329, 373], [128.2, 309, 377]];
