@@ -1,6 +1,6 @@
 # fxlib: 게임 연출 코드 모음
 
-작업대 무대에서 실제로 돌아가는 연출 72개의 구현을 하나씩 떼어 낸 코드입니다. 파일 하나가 연출 하나이고, 다른 파일이나 외부 라이브러리를 쓰지 않습니다. 숫자·곡선·시간은 작업대 장면 코드(`scene-arena.js`, `scene-horde.js`, `scene-puzzle.js`, `scene-rooms.js`, `scene-village.js`, `scene-runner.js`, `core.js`)와 같습니다. 작업대와 다르게 만든 곳은 각 파일 머리 주석에 `차이:`로 적어 두었습니다.
+작업대 무대 연출 216개 가운데 72개의 구현을(나머지 144개는 무대와 지시문에만 있음) 하나씩 떼어 낸 코드입니다. 파일 하나가 연출 하나이고, 다른 파일이나 외부 라이브러리를 쓰지 않습니다. 숫자·곡선·시간은 작업대 장면 코드(`scene-arena.js`, `scene-horde.js`, `scene-puzzle.js`, `scene-rooms.js`, `scene-village.js`, `scene-runner.js`, `core.js`)와 같습니다. 작업대와 다르게 만든 곳은 각 파일 머리 주석에 `차이:`로 적어 두었습니다.
 
 - `<id>.js`: 연출 모듈 72개. 전역 이름은 `FX_<id>`
 - `index.json`: 모듈 목록(id, 이름, 파일, 필요한 것, 파라미터 범위)

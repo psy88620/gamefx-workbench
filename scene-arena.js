@@ -3,7 +3,7 @@
 const GY = 360, KX = 350, DX = 480, Z = 1.25; // Z: 인물 확대 배율
 const K = { x: KX, wx: 0, ph: 'idle', t: 0, a: -1, lean: 0, sx: 1, sy: 1, rx: 0, rv: 0, ghosts: [], prevA: -1, kf: 1, walk: null, elem: 'fire', from: 0 };
 const D = { x: 0, v: 0, ay: 0, avy: 0, hp: 60, lag: 60, lagT: 0, flash: 0, sx: 1, sy: 1, svx: 0, tilt: 0, dead: 0, gg: 0, ggT: 0, groggy: 0, ctr: null, st: null };
-let P = [], rings = [], nums = [], coins = [], flies = [], marks = [], dists = [], puffs = [], words = [], steps = [];
+let P = [], rings = [], nums = [], coins = [], flies = [], marks = [], dists = [], puffs = [], words = [], steps = [], sndv = null;
 let freeze = 0, slowT = 0, slowS = 1, trauma = 0, kickX = 0, zoomP = 0, radialT = 0, invT = 0, whiteT = 0, kill = 0, time = 0, autoT = 0.6;
 let comboN = 0, comboT = 0, comboP = 0, gold = 0, goldP = 0, lastHit = { x: 452, y: 268 }, nAtk = 0, pips = 0, queued = false, ignoreT = 0, chest = null;
 const PFX = pxFxList();   // 도트: 8프레임 베기·타격·치명타
@@ -61,7 +61,7 @@ function hit() {
   if (val('groggy') && !gro) { D.gg = Math.min(100, D.gg + 18); D.ggT = 1.5; if (D.gg >= 100) { D.groggy = 1.6; D.gg = 0; } }
   PFX.add('effects/slash_8f/slash_8f', 8, hx - 6, hy - 14, 176, 28);
   PFX.add(crit ? 'effects/critical_hit_8f/critical_hit_8f' : 'effects/hit_spark_8f/hit_spark_8f', 8, hx, hy, crit ? 176 : 120, 22);
-  sfxHit(comboN, crit);
+  hitSound(crit, killing);
   if (killing) {
     D.dead = 0.0001; pips = 0; D.st = null; snd('break_wood', 0.6);
     if (val('killcam')) { kill = 0.7; slowT = 0; }
@@ -77,7 +77,7 @@ function parry() {
   say('패리', 430, 150, '#ffe14d'); rings.push({ x: 430, y: 250, max: 140, t: 0, c: '255,225,77' });
   if (val('distort')) dists.push({ x: 430, y: 250, t: 0 });
   for (let i = 0; i < 22; i++) { const a = rnd(0, 6.3), sp = rnd(300, 900); P.push({ x: 430, y: 250, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.2, 0.35), t: 0 }); }
-  tone(2400, 2300, 0.5, 0.25, 'triangle'); tone(3600, 3500, 0.35, 0.12, 'sine'); snd('hit_heavy', 0.35, 1.3);
+  if (!snd('parry', 0.5)) { tone(2400, 2300, 0.5, 0.25, 'triangle'); tone(3600, 3500, 0.35, 0.12, 'sine'); }   // game-assets 쇳소리, 파일을 못 읽으면 합성음
 }
 
 // 걷기 동선: 돌아서서 세 걸음 물러났다가 다시 돌아와 원위치
@@ -105,6 +105,7 @@ function stepWalk(g) {
 
 function step(dt) {
   time += dt; PFX.step(dt); bgm('dungeon');
+  if (sndv) sndv.t += dt;
   trauma = Math.max(0, trauma - 1.6 * dt); kickX *= Math.exp(-28 * dt); zoomP *= Math.exp(-10 * dt);
   radialT -= dt; invT -= dt; whiteT -= dt; ignoreT -= dt;
   if (comboT > 0) comboT -= dt; comboP *= Math.exp(-9 * dt); goldP *= Math.exp(-9 * dt);
@@ -372,7 +373,58 @@ function drawChest() {
   ctx.fillStyle = '#93602a'; rr(0, -16, 60, 16, 6); ctx.restore();
   ctx.restore();
 }
+// 소리 연출: 음높이 흔들기(±8%), 효과음 세 겹(어택·몸통·꼬리), 진동(navigator.vibrate). 무엇이 났는지 왼쪽 아래 표시판에 보임
+function hitSound(crit, killing) {
+  const rate = val('sfxpitch') ? rnd(0.92, 1.08) : 1;
+  sfxHit(comboN, crit, rate);
+  if (val('sfxlayer') && live()) { tone(4200 * rate, 2600 * rate, 0.025, 0.18, 'square'); tone(70, 38, killing ? 0.5 : 0.3, 0.35); hiss(900, killing ? 0.45 : 0.25, 0.12); }
+  const vib = crit || killing ? [40, 30, 70] : [22];
+  if (val('haptic') && navigator.vibrate) navigator.vibrate(vib);
+  sndv = { t: 0, rate, crit: crit || killing, vib };
+}
+function soundPanel() {
+  if (!sndv || !(val('sfxpitch') || val('sfxlayer') || val('haptic'))) return;
+  const t = sndv.t, a = Math.max(0, 1 - t / 0.9); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(18, VH - 118);
+  ctx.fillStyle = 'rgba(10,12,24,.72)'; rr(0, 0, 214, 100, 8);
+  let y = 20;
+  if (val('sfxlayer')) {   // 세 겹이 서로 다른 길이로 줄어듦
+    [['어택', '#ffe14d', 0.06], ['몸통', '#ff7a59', sndv.crit ? 0.5 : 0.3], ['꼬리', '#7fb8ff', sndv.crit ? 0.45 : 0.25]].forEach(([n, c, d], i) => {
+      gtext(n, 12, y + i * 14, 11, '#cfd6ff', 'left'); ctx.fillStyle = c; ctx.fillRect(48, y + i * 14 - 8, 90 * Math.max(0, 1 - t / d), 8);
+    });
+    y += 44;
+  }
+  if (val('sfxpitch')) { gtext('음높이 ×' + sndv.rate.toFixed(2), 12, y, 12, '#fff', 'left'); ctx.fillStyle = '#9fe0ff'; ctx.fillRect(110 + (sndv.rate - 1) * 600, y - 10, 3, 12); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(62, y - 4, 96, 1); y += 18; }
+  if (val('haptic')) {   // 패드 그림이 떨리고, 진동 패턴(ms)을 막대로
+    const j = t < sndv.vib.reduce((s, v) => s + v, 0) / 1000 ? (Math.random() - 0.5) * 6 : 0;
+    ctx.fillStyle = '#e8ecff'; rr(150 + j, 22, 50, 26, 10); ctx.fillStyle = '#1a1f3a'; circ(163 + j, 35, 4); circ(187 + j, 35, 4);
+    gtext('진동 ' + sndv.vib.join('·') + 'ms', 150, 66, 10, '#cfd6ff', 'left');
+  }
+  ctx.restore();
+}
+// 소리만 바꾸는 연출은 귀로만 알 수 있어서, 켜져 있으면 오른쪽 아래에 지금 나는 소리를 눈으로 보여 줌(맞는 순간 반짝)
+const AUDIO_IDS = [['bgm', '배경음악'], ['dynmusic', '음악 강도'], ['duck', '덕킹'], ['sfxhit', '타격음'], ['sfxbass', '저음 쿵'], ['combopitch', '연타 음높이'], ['reverb', '잔향']];
+function audioPanel() {
+  const rows = AUDIO_IDS.filter(([id]) => val(id)); if (!rows.length) return;
+  const hit = sndv ? Math.max(0, 1 - sndv.t / 0.35) : 0, lv = comboT > 0 ? Math.min(1, comboN / 8) : 0;
+  ctx.save(); ctx.translate(VW - 214, VH - 22 - rows.length * 16);
+  ctx.fillStyle = 'rgba(10,12,24,.72)'; rr(0, -14, 200, rows.length * 16 + 12, 8);
+  rows.forEach(([id, name], i) => {
+    const y = i * 16; let w = 0, txt = '';
+    if (id === 'bgm') { w = on.bgm / 100 * (val('duck') ? 1 - 0.7 * hit : 1); txt = 'dungeon ' + on.bgm + '%'; }
+    else if (id === 'dynmusic') { w = lv; txt = '층 ' + (1 + Math.round(lv * 2)); }
+    else if (id === 'duck') { w = 1 - 0.7 * hit; txt = hit > 0 ? '−70%' : ''; }
+    else if (id === 'sfxhit') { w = hit * on.sfxhit / 100; txt = on.sfxhit + '%'; }
+    else if (id === 'sfxbass') { w = hit * on.sfxbass / 100; txt = on.sfxbass + '%'; }
+    else if (id === 'combopitch') { const st = Math.min(12, comboN); w = st / 12; txt = '+' + st + '반음'; }
+    else { w = sndv ? Math.max(0, 1 - sndv.t / 1.2) : 0; txt = '꼬리 1.2초'; }
+    gtext(name, 10, y, 11, '#cfd6ff', 'left'); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(80, y - 8, 70, 7);
+    ctx.fillStyle = '#9fe0ff'; ctx.fillRect(80, y - 8, 70 * Math.max(0, Math.min(1, w)), 7); gtext(txt, 192, y, 10, '#fff', 'right');
+  });
+  ctx.restore();
+}
 function hud() {
+  soundPanel(); audioPanel();
   coin(750, 40, 1.4); if (!(pxOn() && pxNum(gold, 732, 52, 28 * (1 + goldP * 0.4), 'right'))) gtext(gold, 732, 50, 28 * (1 + goldP * 0.4), '#fff', 'right');
   if (val('combo') && comboT > 0 && comboN > 1) {
     ctx.save(); ctx.translate(30 + (Math.random() - 0.5) * 6 * comboP, 64); ctx.scale(1 + comboP * 0.5, 1 + comboP * 0.5); ctx.globalAlpha = Math.min(1, comboT * 2);

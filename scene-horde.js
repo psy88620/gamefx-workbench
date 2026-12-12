@@ -3,7 +3,7 @@
 const WW = 1600, WH = 900;
 const pl = { x: 800, y: 450, hp: 100, inv: 0, fl: 0, dash: null, cd: 0, ghosts: [], shotT: 0, vx: 0, vy: 0, atk: 0, atkL: false, shotN: 0 };
 let bodies = [], poofs = [], en = [], shots = [], eb = [], warns = [], gems = [], parts = [], nums = [], arcs = [], words = [];
-let time = 0, trauma = 0, spawnAcc = 0, xp = 0, lvl = 1, xpShow = 0, lvlFlash = 0, grazeN = 0, checks = 0, beatT = 0;
+let lowDemo = 3, time = 0, trauma = 0, spawnAcc = 0, xp = 0, lvl = 1, xpShow = 0, lvlFlash = 0, grazeN = 0, checks = 0, beatT = 0;
 const dir = { t: 0, ph: 'build', hist: [] };
 const PFX = pxFxList();   // 도트: 사망 연기·발먼지·명중·보스 연출
 // 보스: 24초마다 드래곤 → 리치 → 킹 슬라임 차례로 나옴. 드래곤·리치는 부채꼴로 쏘고 킹 슬라임은 뛰어 내려찍음
@@ -93,7 +93,7 @@ function bossPx(b) {
 }
 
 function hurt(dmg, fromX, fromY) {
-  if (pl.inv > 0) return;
+  if (pl.inv > 0) { if (pl.dash && !pl.dash.miss) { pl.dash.miss = true; words.push({ img: 'ui/words/miss', s: 'MISS', x: pl.x, y: pl.y - 40, c: '#fff', t: 0 }); } return; }   // 구르기 무적 중에 맞으면 MISS 글자 그림
   pl.hp -= dmg; pl.inv = 0.6; pl.fl = 0.12; trauma = Math.min(1, trauma + 0.35);
   if (val('hitdir')) arcs.push({ a: Math.atan2(fromY - pl.y, fromX - pl.x), t: 0 });
   snd('hit_heavy', 0.4, 1.2) || tone(180, 70, 0.15, 0.4, 'square');
@@ -187,6 +187,7 @@ function step(dt) {
   if (val('xpbar') && xp >= NEED()) xpShow = Math.min(1, xpShow + 2 * dt);
   lvlFlash -= dt;
   // 저체력 심장 박동
+  if (val('lowhp') && pl.hp >= 25 && (lowDemo -= dt) <= 0) { lowDemo = 10; pl.hp = 20; say('체력 위기 시연', pl.x, pl.y - 44, '#ff6b6b'); }   // 체력이 잘 안 깎여서, 켜 두면 10초마다 체력 20으로 떨어뜨려 경고를 보여 줌
   if (val('lowhp') && pl.hp < 25 && (beatT -= dt) <= 0) { beatT = 0.75; tone(62, 40, 0.12, 0.6); setTimeout(() => tone(58, 38, 0.1, 0.45), 160); }
   parts = parts.filter(p => (p.t += dt) < p.life); parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; });
   nums = nums.filter(n => (n.t += dt) < 0.8); nums.forEach(n => n.y -= 30 * dt);
@@ -293,7 +294,7 @@ function draw() {
   nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; const z = 15 * (val('dmgnum') ? on.dmgnum / 100 : 1) * (n.crit ? 1.4 : 1);
     if (n.crit && pxOn()) { const w = pxi('ui/words/crit'); if (w) { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(w, Math.round(n.x - w.width / 2), Math.round(n.y - z * 1.2 - 34), w.width, w.height); ctx.imageSmoothingEnabled = sm; } }
     if (!(pxOn() && pxNum(n.n, n.x, n.y, z * 1.2, 'center', null, n.crit ? 'ui/font_crit/crit_' : null))) gtext(n.crit ? n.n + '!' : n.n, n.x, n.y, z, n.crit ? '#ffd23f' : '#fff'); });
-  words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
+  words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; const im = w.img && pxi(w.img); if (im) { const k = w.t < 0.1 ? 2.6 - w.t * 6 : 2, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, w.x - im.width * k / 2, w.y - w.t * 24 - im.height * k / 2, im.width * k, im.height * k); ctx.imageSmoothingEnabled = sm; } else gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
   ctx.filter = 'none'; ctx.restore();
   // 화면 밖 표시
   if (val('offscreen')) en.forEach(e => {

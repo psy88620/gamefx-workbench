@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (id, v) => { const L = LIVE[id]; if (!L || L[3] === 'on') return ''; return id === 'shake' ? '+' + (v / 100).toFixed(2) : v + L[3]; };
 const defOf = id => isRange(id) ? LIVE[id][2] : 1;
-const sceneName = k => SCENES.find(s => s[0] === k)[1];
+const sceneName = k => k === 'all' ? '모든 장면' : SCENES.find(s => s[0] === k)[1];
 const sceneOf = id => LIVE[id] ? (SCENE_OF[id] || 'arena') : null;
 
 const PRESETS = [
@@ -25,7 +25,7 @@ let view = 'on', filt = 'all', sel = 'hitstop';
 function setOn(id, v) { on = { ...on }; if (v == null) delete on[id]; else on[id] = v; save(); renderAll(); }
 
 // ── 장면 탭 ──
-const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', rooms: '다시 만들기', village: '낮·저녁·밤 바꾸기', runner: '점프' };
+const TAP = { arena: '한 번 베기', horde: '회피 대시', puzzle: '바로 두기', rooms: '다시 만들기', village: '낮·저녁·밤 바꾸기', runner: '점프', kairen: '공격', skills: '스킬 쓰기', mapgen: '다시 만들기', stealth: '소리 내기', physics: '밀어 보기', reward: '상자 열기' };
 function setScene(k) {
   if (!STAGES[k]) return;
   scene = k; save();
@@ -33,12 +33,13 @@ function setScene(k) {
   $('#hitLab').textContent = TAP[k];
   $('#fig').setAttribute('aria-label', `${sceneName(k)} 무대. 누르면 ${TAP[k]}`);
   $('#tl').hidden = k !== 'arena';
-  renderArt();
+  renderArt(); renderPrompt();   // 지시문의 그림 안내가 장면(카이렌은 일러스트 띠)에 따라 바뀜
 }
 // ── 그림체: 일러스트 / 도트 ──
 function renderArt() {
   for (const b of $('#artsty').children) b.setAttribute('aria-pressed', b.dataset.art === artStyle);
-  $('#arthint').textContent = artStyle === 'pixel' && !PX_SCENES.includes(scene) ? `${sceneName(scene)}은 도트 그림 준비 중이라 일러스트로 보입니다` : '';
+  $('#arthint').textContent = artStyle === 'pixel' && !PX_SCENES.includes(scene) ? `「${sceneName(scene)}」 장면은 도트 그림 준비 중이라 일러스트로 보입니다`
+    : artStyle === 'paint' && PX_ONLY.includes(scene) ? `「${sceneName(scene)}」 장면은 일러스트 그림 준비 중이라 도트로 보입니다` : '';
 }
 $('#artsty').onclick = e => { const b = e.target.closest('[data-art]'); if (!b) return; artStyle = b.dataset.art; save(); renderArt(); renderPrompt(); };
 $('#scenes').innerHTML = SCENES.map(([k, n]) => `<button role="tab" data-sc="${k}" aria-selected="false">${n}</button>`).join('');
@@ -90,7 +91,7 @@ function renderList() {
     : list.map(row).join('');
 }
 // 고른 연출이 다른 장면에서만 보이면 그 장면으로 옮김
-const pick = id => { sel = id; const sc = sceneOf(id); if (sc && sc !== scene) setScene(sc); };
+const pick = id => { sel = id; const sc = sceneOf(id); if (sc && sc !== 'all' && sc !== scene) setScene(sc); };
 $('#list').onclick = e => {
   const s = e.target.closest('[data-sw]');
   if (s) { const id = s.dataset.sw; pick(id); setOn(id, on[id] != null ? null : defOf(id)); return; }
@@ -101,7 +102,7 @@ $('#list').onkeydown = e => { const r = e.target.closest('[data-id]'); if (r && 
 // ── 무대 아래: 인스펙터 ──
 function renderInsp() {
   const f = byId[sel], o = on[f.id] != null, L = LIVE[f.id], g = GROUPS.find(x => x[0] === f.g)[1], sc = sceneOf(f.id);
-  const where = sc ? `「${sceneName(sc)}」 장면에서 보임` : '설명용. 무대에는 없음';
+  const where = sc === 'all' ? '모든 장면에서 보임(화면 전체 효과)' : sc ? `「${sceneName(sc)}」 장면에서 보임` : '설명용. 무대에는 없음';
   const ctl = isRange(f.id)
     ? `<div class="rng"><div class="rv"><span>세기</span><b id="iv">${fmt(f.id, o ? on[f.id] : L[2])}</b></div><input type="range" id="ir" min="${L[0]}" max="${L[1]}" step="${L[4]}" value="${o ? on[f.id] : L[2]}" aria-label="${esc(f.ko)} 세기"></div>`
     : '';
@@ -124,7 +125,8 @@ function renderPrompt() {
   if (!ids.length) { $('#prompt').textContent = '켜 둔 연출이 없습니다'; return; }
   const [name, hint] = ENG[engine];
   let s = `아래 게임 연출을 ${name}로 구현해 줘. 연출마다 켜고 끌 수 있게 하고, 수치는 한곳의 설정값으로 빼 줘.\n${hint}\n`;
-  if (artStyle === 'pixel') s += '그림은 32×32 도트(투명 PNG, 32색 팔레트)야. 필터는 Point(최근접)로 두고 정수 배율로 키워 줘. 파티클 색도 같은 팔레트에서 골라 줘.\n';
+  if (scene === 'kairen') s += '그림은 프레임마다 512px 안팎의 가로 띠 일러스트(유니티 스프라이트, 피벗은 발 아래)야. 캐릭터마다 같은 월드 배율로 맞춰 줘.\n';
+  else if (artStyle === 'pixel') s += '그림은 32×32 도트(투명 PNG, 32색 팔레트)야. 필터는 Point(최근접)로 두고 정수 배율로 키워 줘. 파티클 색도 같은 팔레트에서 골라 줘.\n';
   for (const [g, gk] of GROUPS) {
     const list = ids.filter(id => byId[id].g === g);
     if (!list.length) continue;
@@ -150,16 +152,16 @@ function tlTick(k) { if (k === tlNow) return; tlNow = k; for (const el of $('#tl
 
 // ── 조합 ──
 $('#preset').innerHTML = '<option value="">조합 불러오기</option>' + PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('');
-$('#preset').onchange = e => { if (e.target.value === '') return; on = { ...PRESETS[+e.target.value][1] }; e.target.value = ''; save(); renderAll(); };
+$('#preset').onchange = e => { if (e.target.value === '') return; on = { ...BASE2, ...PRESETS[+e.target.value][1] }; /* 조합에도 늘 보이던 동작(BASE2)은 켜 둠 */ e.target.value = ''; save(); renderAll(); };
 
 function renderAll() { renderNav(); renderList(); renderInsp(); renderPrompt(); renderTl(); }
 
 // ── 반복 루프: 보이는 장면만 움직임 ──
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000), st = STAGES[scene]; last = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0, st = STAGES[scene]; last = now;   // 처음(last 없음)·되감긴 시계에도 음수·NaN이 안 들어가게
   if (mode === 'as') { requestAnimationFrame(loop); return; }   // 에셋 화면에서는 무대를 쉰다
-  st.step(dt); st.draw(); tlTick(st.phase ? st.phase() : '');
+  st.step(dt); st.draw(); postFx(dt); tlTick(st.phase ? st.phase() : '');
   requestAnimationFrame(loop);
 }
 

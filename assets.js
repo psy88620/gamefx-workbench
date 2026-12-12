@@ -391,7 +391,7 @@ const MSG = { declined: '저장을 취소했습니다', rate_limited: '잠시 �
 
 // ── 연출 받기: 설정 JSON · 불러오기 · ZIP(설정 + 지시문 + 코드 + 이펙트 그림) ──
 const fxnote = t => { $('#fxnote').textContent = t; };
-const settings = () => ({ app: 'gamefx-workbench', version: 1, engine, art: artStyle, scene, on });
+const settings = () => ({ app: 'gamefx-workbench', version: SET_VER, engine, art: artStyle, scene, on });
 $('#fxJson').onclick = async () => {
   await dlReady;
   try { await saveFile('gamefx-settings.json', new Blob([JSON.stringify(settings(), null, 2)], { type: 'application/json' })); fxnote('gamefx-settings.json 저장함. 불러오기로 그대로 되살릴 수 있습니다'); }
@@ -404,7 +404,8 @@ $('#fxLoad').onchange = async e => {
     if (!j || typeof j.on !== 'object') throw new Error();
     const next = {}; let skip = 0;
     for (const [id, v] of Object.entries(j.on)) { if (byId[id] && typeof v === 'number') next[id] = v; else skip++; }
-    on = next; if (ENG[j.engine]) engine = j.engine; if (j.art === 'pixel' || j.art === 'paint') artStyle = j.art;
+    on = (j.version || 1) < SET_VER ? { ...BASE2, ...next } : next;   // 판 1 파일엔 늘 보이던 동작(BASE2) 스위치가 없으니 켜서 합침
+    if (ENG[j.engine]) engine = j.engine; if (j.art === 'pixel' || j.art === 'paint') artStyle = j.art;
     $('#eng').value = engine; save(); renderAll(); if (typeof renderArt === 'function') renderArt();
     fxnote(`연출 ${Object.keys(next).length}개를 불러왔습니다` + (skip ? ` (모르는 항목 ${skip}개는 건너뜀)` : ''));
   } catch (err) { fxnote('이 작업대의 설정 JSON이 아닙니다'); }

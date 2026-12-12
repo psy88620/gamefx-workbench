@@ -1,5 +1,7 @@
 /* 마을: game-assets 마을 팩으로 꾸민 한 화면. 주민이 돌길을 따라 걷고, 동물은 울타리 안에서 돌아다님.
-   누르면(또는 12초마다) 낮 → 저녁 → 밤. 밤에는 건물이 밤 그림으로, 가로등이 켜지고 많은 주민이 집에 들어감.
+   저녁에서 시작. 누르면 다음 시간대, daynight가 켜지면 12초마다 낮 → 저녁 → 밤(빛깔은 2초마다 다음 시간대 쪽으로 물듦).
+   밤에는 건물이 밤 그림으로, 가로등이 켜지고 많은 주민이 집에 들어감.
+   연출: ambient·daynight·light2d·flicker·wind·lightning·typewriter·smoke·rain·snow·fog
    그림 그대로(1배): 타일 16px, 사람·사물 32px, 건물 64px. 도트 그림만 씀(그림체 설정과 상관없음) */
 (() => {
 const C = 16, GW = 50, GH = 29;
@@ -48,7 +50,11 @@ const STAND = [['town_guard', 208, 410, 'guard'], ['bard', 400, 332, 'down'], ['
 const PEN_ANIMALS = ['chicken', 'chicken', 'cow', 'sheep', 'pig', 'horse'];
 const DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 const EMO = ['alert', 'question', 'heart', 'sweat', 'dots', 'music', 'angry', 'idea', 'star', 'coin', 'happy', 'ok', 'sad', 'gloomy'];
-let tod = 0, todT = 0, t = 0, ground = null, emoT = 0, people = [], beasts = [];
+// 바람에 휘는 것(위쪽만), 바람 깃발 [가운데 x, 바닥 y], 굴뚝 꼭대기 [x, y]
+const WINDY = /tree|bush|flower_bed|haystack/;
+const BANNERS = [[352, 300], [448, 300], [166, 448], [250, 448]];
+const CHIM = [[624 + 41, 96 - 64 + 15], [712 + 41, 240 - 64 + 15], [16 + 13, 240 - 64 + 12], [624 + 45, 240 - 64 + 13]];
+let tod = 1, todT = 0, t = 0, ground = null, emoT = 0, people = [], beasts = [];
 const roadCells = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (ROAD(x, y) && !(x >= 22 && x <= 27 && y >= 14 && y <= 18)) roadCells.push([x, y]);   // 분수 둘레는 비움
 const walkable = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH && ROAD(x, y) && !(x >= 22 && x <= 27 && y >= 14 && y <= 18);
 function reset() {
@@ -79,15 +85,17 @@ function startTalk() {
   else { const vis = people.filter(out); if (vis.length) talk = { kind: 'bubble', p: vis[Math.floor(Math.random() * vis.length)], s: SHORT[talkN % SHORT.length], t: 0, n: 0, dur: 2.6 }; }
   talkN++;
 }
+// typewriter: 켜면 초당 20자씩, 끄면 한 번에 다 보임
+const typed = k => val('typewriter') ? Math.min(k.s.length, Math.floor(k.t * CPS)) : k.s.length;
 function stepTalk(dt) {
   if (!talk) { if ((talkT -= dt) <= 0) startTalk(); return; }
   const k = talk; k.t += dt;
   if (k.t > k.dur) { talk = null; talkT = 2.5; return; }
-  const n = Math.min(k.s.length, Math.floor(k.t * CPS));
-  if (k.kind === 'box' && n !== k.n) { k.n = n; if (n % 2 === 0 && k.s[n - 1] !== ' ') snd('dialog_blip', 0.12, 1 + (n % 4) * 0.05) || tone(620 + (n % 4) * 40, 620 + (n % 4) * 40, 0.03, 0.035, 'square'); }   // 글자 소리
+  const n = typed(k);
+  if (k.kind === 'box' && n !== k.n && val('typewriter')) { k.n = n; if (n % 2 === 0 && k.s[n - 1] !== ' ') snd('dialog_blip', 0.12, 1 + (n % 4) * 0.05) || tone(620 + (n % 4) * 40, 620 + (n % 4) * 40, 0.03, 0.035, 'square'); }   // 글자 소리
 }
 function drawTalk() {
-  const k = talk, shown = k.s.slice(0, Math.floor(k.t * CPS));
+  const k = talk, shown = k.s.slice(0, typed(k));
   ctx.globalAlpha = Math.max(0, Math.min(1, k.t * 6, (k.dur - k.t) * 4)); ctx.textAlign = 'left';
   if (k.kind === 'bubble') {
     if (out(k.p)) {
@@ -112,6 +120,9 @@ function drawTalk() {
 // 날씨: 봄 꽃잎·여름 비·가을 낙엽·겨울 눈, 밤엔 반딧불, 저녁엔 안개. 비·눈·안개는 연출 목록의 rain·snow·fog로 켜고 끔
 let flakes = [], splash = [];
 const seasonNow = () => SEASON[Math.floor(t / 6) % 4];
+// 비·눈: 하나만 켜면 계절과 상관없이 늘, 둘 다 켜면 봄·여름은 비, 가을·겨울은 눈
+const rainNow = s => val('rain') && (!val('snow') || s === 'spring' || s === 'summer');
+const snowNow = s => val('snow') && (!val('rain') || s === 'autumn' || s === 'winter');
 function stepWeather(dt) {
   const s = seasonNow(), fall = s === 'spring' ? 'petal' : s === 'autumn' ? 'leaf' : null;
   if (fall && flakes.filter(f => f.k !== 'firefly').length < 36 && Math.random() < dt * 10) flakes.push({ k: fall, x: rnd(-40, VW), y: -10, vx: rnd(14, 40), vy: rnd(28, 52), ph: rnd(0, 6) });
@@ -121,7 +132,7 @@ function stepWeather(dt) {
     if (f.k === 'firefly') { f.x += Math.cos(f.ph * 0.9) * 14 * dt; f.y += Math.sin(f.ph * 1.3) * 10 * dt; return night(); }
     f.x += (f.vx + Math.sin(f.ph * 2) * 24) * dt; f.y += f.vy * dt; return f.y < VH + 10 && (f.k === fall || f.y > 0);
   });
-  if (s === 'summer' && val('rain') && Math.random() < dt * 30) splash.push({ x: rnd(0, VW), y: rnd(40, VH), t: 0 });
+  if (rainNow(s) && Math.random() < dt * 30) splash.push({ x: rnd(0, VW), y: rnd(40, VH), t: 0 });
   splash = splash.filter(p => (p.t += dt) < 0.25);
 }
 // 32px 이어 붙는 타일(비·눈)·64×32 안개를 화면 전체에 깔고 시간에 따라 흘림
@@ -135,12 +146,22 @@ function drawWeather() {
   const s = seasonNow(), f4 = n => 1 + Math.floor(t * n) % 4;
   if (tod === 1 && val('fog')) tileOver(`effects/weather_fog/weather_fog_${f4(2)}`, t * 12, 0, 0.45);
   flakes.forEach(f => { const im = pxi(`effects/weather_${f.k}/weather_${f.k}_${1 + Math.floor(f.ph * (f.k === 'firefly' ? 5 : 6)) % 4}`); if (im) ctx.drawImage(im, Math.round(f.x - 8), Math.round(f.y - 8)); });
-  if (s === 'summer' && val('rain')) { tileOver(`effects/weather_rain/weather_rain_${f4(12)}`, -t * 40, t * 260, 0.8); splash.forEach(p => { const im = pxi(`effects/weather_splash/weather_splash_${1 + Math.min(3, Math.floor(p.t / 0.25 * 4))}`); if (im) ctx.drawImage(im, Math.round(p.x - 8), Math.round(p.y - 8)); }); }
-  if (s === 'winter' && val('snow')) { tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, Math.sin(t) * 10, t * 40, 0.9); tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, 13 + t * 8, 16 + t * 64, 0.6); }
+  if (rainNow(s)) { tileOver(`effects/weather_rain/weather_rain_${f4(12)}`, -t * 40, t * 260, 0.8); splash.forEach(p => { const im = pxi(`effects/weather_splash/weather_splash_${1 + Math.min(3, Math.floor(p.t / 0.25 * 4))}`); if (im) ctx.drawImage(im, Math.round(p.x - 8), Math.round(p.y - 8)); }); }
+  if (snowNow(s)) { tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, Math.sin(t) * 10, t * 40, 0.9); tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, 13 + t * 8, 16 + t * 64, 0.6); }
+}
+// 번개: 처음 2초 뒤, 그다음 4.5~7.5초마다 나무나 탑에 떨어짐(번쩍 → 잠깐 꺼짐 → 다시 번쩍 → 0.5초 동안 어두워짐)
+const BOLT_AT = [...TREES, [144, 96], [776, 448]];
+let boltT = 2, bolt = null;
+function stepLightning(dt) {
+  if (bolt && (bolt.t += dt) > 1.1) bolt = null;
+  if ((boltT -= dt) > 0) return;
+  boltT = rnd(4.5, 7.5); const [x, by] = BOLT_AT[Math.floor(Math.random() * BOLT_AT.length)]; bolt = { x, by, t: 0 };
+  hiss(180, 0.9, 0.22); tone(70, 38, 0.8, 0.25, 'sawtooth');
 }
 function step(dt) {
   t += dt; todT += dt; stepTalk(dt); stepWeather(dt); bgm('town');
-  if (auto && todT > 12) { tod = (tod + 1) % 3; todT = 0; }
+  if (val('lightning')) stepLightning(dt); else bolt = null;
+  if (auto && val('daynight') && todT > 12) { tod = (tod + 1) % 3; todT = 0; }
   for (const p of people) {
     if (p.emo && (p.emo.t += dt) > 1.8) p.emo = null;
     if (p.stand) continue;
@@ -163,8 +184,16 @@ function step(dt) {
   }
 }
 // 저녁·밤 빛깔: 곱하기로 물들인 그림(core.js tintOf가 그림마다 기억)
-const TINT = [null, '#ffc79a', '#6c72b8'];
-function img(rel, keepColor) { const im = pxi(rel); return im && TINT[tod] && !keepColor ? tintOf(im, TINT[tod]) : im; }
+// daynight가 켜지면 2초마다 한 단계씩(6단계) 다음 시간대 빛깔로 70%까지 물듦 → 빛깔 수가 적어 tintOf 기억이 넘치지 않음
+const TINTC = ['#ffffff', '#ffc79a', '#6c72b8'];
+const hex3 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const mixHex = (a, b, u) => { const A = hex3(a), Bc = hex3(b); return '#' + A.map((v, i) => Math.round(v + (Bc[i] - v) * u).toString(16).padStart(2, '0')).join(''); };
+let tint = null;
+function tintNow() {
+  const q = val('daynight') ? Math.min(6, Math.floor(todT / 2)) / 6 * 0.7 : 0, c = q ? mixHex(TINTC[tod], TINTC[(tod + 1) % 3], q) : TINTC[tod];
+  return c === '#ffffff' ? null : c;
+}
+function img(rel, keepColor) { const im = pxi(rel); return im && tint && !keepColor ? tintOf(im, tint) : im; }
 function buildGround() {
   const rels = new Set(); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { rels.add(groundRel(x, y)); const f = fenceRel(x, y); if (f) rels.add('tiles/town/' + f); }
   if (![...rels].every(r => pxi(r))) return null;
@@ -173,33 +202,99 @@ function buildGround() {
   return c;
 }
 const frameOf = (p, moving) => moving ? 1 + Math.floor(t * 8 + p.x * 0.01) % 4 : 1;
-function draw() {
-  base(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#2f6e3a'; ctx.fillRect(0, 0, VW, VH);
-  if (!ground) ground = buildGround();
-  if (ground) {
-    ctx.drawImage(ground, 0, 0);
-    if (TINT[tod]) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = TINT[tod]; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
+// wind: 그림을 2px 띠로 나눠 위로 갈수록 옆으로 밀어 그림(밑동은 그대로, 꼭대기만 최대 3px 휨)
+function drawBend(im, x, y, seed) {
+  if (!val('wind')) { ctx.drawImage(im, x, y); return; }
+  const h = im.height, amp = Math.sin(t * 1.8 + seed * 0.07) * 2 + Math.sin(t * 4.3 + seed) * 0.8 + 1;
+  for (let r = 0; r < h; r += 2) ctx.drawImage(im, 0, r, im.width, 2, x + Math.round(amp * ((h - r) / h) ** 2), y + r, im.width, 2);
+}
+// flicker: 가로등마다 따로 흔들리는 밝기 0.7~1(끄면 1로 고정)
+const lampK = i => val('flicker') ? 0.85 + 0.15 * noise(t * 0.3, i * 2.3) : 1;
+const lampFrame = i => tod === 1 && todT < 1.5 ? 1 + Math.floor(todT * 2) : val('flicker') && lampK(i) < 0.8 ? 3 : 4;   // 저녁엔 1→4로 켜지고, 켜진 뒤엔 어두워질 때 3번 그림
+const lampR = i => (tod === 2 ? 46 : 30) * (0.9 + 0.1 * lampK(i));
+// 굴뚝 연기: 굴뚝마다 0.45초 간격 6줄기, 2.7초 동안 30px 올라가며 옆으로 흐르고 흐려짐(시간으로 계산해 상태가 없음)
+function drawSmoke() {
+  CHIM.forEach(([cx, cy], c) => { for (let k = 0; k < 6; k++) {
+    const u = ((t + c * 0.31 + k * 0.45) % 2.7) / 2.7, im = pxi(`effects/smoke/smoke_${1 + Math.min(3, Math.floor(u * 4))}`); if (!im) continue;
+    const s = Math.round(20 + 18 * u); ctx.globalAlpha = Math.min(1, (1 - u) * 1.2);
+    ctx.drawImage(tint ? tintOf(im, tint) : im, Math.round(cx - s / 2 + u * (val('wind') ? 26 : 10)), Math.round(cy - s / 2 - 4 - u * 30), s, s);
+  } });
+  ctx.globalAlpha = 1;
+}
+// ambient: 먼지·꽃가루 40알(2px)이 천천히 떠다니며 반짝임. 위치는 번호로 정해 난수를 쓰지 않음
+const hashN = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+function drawMotes() {
+  const col = pxc(tod === 0 ? '#fff0a0' : tod === 1 ? '#ffc79a' : '#c9d4ff');
+  ctx.fillStyle = col;
+  for (let i = 0; i < 40; i++) {
+    const x = ((hashN(i) * VW + t * (6 + hashN(i + 50) * 10) + Math.sin(t * 0.7 + i) * 8) % VW + VW) % VW;
+    const y = ((hashN(i + 99) * VH - t * (3 + hashN(i + 7) * 5) + Math.sin(t * 1.1 + i * 2) * 6) % VH + VH) % VH;
+    ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.5 + i * 1.7)); ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
   }
-  // 깊이 순서: 바닥 y가 작은 것부터
-  const list = [];
+  ctx.globalAlpha = 1;
+}
+// light2d: 저녁·밤엔 화면을 어둡게 덮고 가로등·창문 둘레만 도려냄
+const dark = document.createElement('canvas'); dark.width = VW; dark.height = VH; const dg = dark.getContext('2d');
+const LIT = B.filter(([n]) => !/fountain|well|gate|windmill/.test(n));
+function drawDark() {
+  dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, VW, VH);
+  dg.fillStyle = tod === 2 ? 'rgba(6,8,30,0.62)' : 'rgba(30,14,40,0.4)'; dg.fillRect(0, 0, VW, VH);
+  dg.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const g = dg.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = g; dg.fillRect(x - r, y - r, r * 2, r * 2); };
+  LAMPS.forEach(([x, by], i) => hole(x, by - 22, lampR(i) * 1.5, lampK(i)));
+  LIT.forEach(([, , x, by]) => hole(x + 32, by - 22, tod === 2 ? 30 : 20, 0.8));
+  ctx.drawImage(dark, 0, 0);
+}
+// 캐릭터 그림자(light2d): 발밑 타원. 저녁·밤엔 가장 가까운 가로등 반대쪽으로 4px 밀림
+function shadowAt(x, y) {
+  const im = pxi('objects/decals/shadow_medium'); if (!im) return;
+  let ox = 0, oy = 0;
+  if (tod > 0) { let bd = 1e9; LAMPS.forEach(([lx, ly]) => { const d = Math.hypot(x - lx, y - ly); if (d < bd) { bd = d; ox = (x - lx) / (d || 1) * 4; oy = (y - ly) / (d || 1) * 4; } }); }
+  ctx.globalAlpha = tod === 0 ? 0.9 : 0.7; ctx.drawImage(im, Math.round(x - 16 + ox), Math.round(y - 27 + oy)); ctx.globalAlpha = 1;
+}
+function sortedSprites(season) {
+  const list = [], sh = val('light2d');
   B.forEach(([n, g, x, by]) => list.push([by, () => { const im = night() ? pxi(`buildings/${g}_night/${n}_night`) : img(`buildings/${g}/${n}`); if (im) ctx.drawImage(im, x, by - 64); }]));
-  P.forEach(([rel, x, by]) => list.push([by, () => { const im = img(rel); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
-  const season = seasonNow();
-  TREES.forEach(([x, by]) => list.push([by, () => { const im = img('objects/tree_seasons/tree_' + season); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
-  // 가로등: 저녁에 켜지기 시작(1→4), 밤에는 켜진 채 깜박
-  const lampRel = tod === 0 ? 'objects/town/lamp_post' : `objects/lamp_light/lamp_light_${tod === 1 ? 1 + Math.min(3, Math.floor(todT * 2)) : 3 + Math.floor(t * 3) % 2}`;
-  LAMPS.forEach(([x, by]) => list.push([by, () => { const im = img(lampRel, tod === 2); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
+  P.forEach(([rel, x, by]) => list.push([by, () => { const im = img(rel); if (!im) return; if (WINDY.test(rel)) drawBend(im, x - 16, by - 32, x); else ctx.drawImage(im, x - 16, by - 32); }]));
+  TREES.forEach(([x, by]) => list.push([by, () => { const im = img('objects/tree_seasons/tree_' + season); if (im) drawBend(im, x - 16, by - 32, x); }]));
+  // 깃발: 바람이 불면 펄럭이는 4프레임(8장/초), 없으면 첫 장 그대로
+  BANNERS.forEach(([x, by], i) => list.push([by, () => { const im = img(`objects/banner/banner_${val('wind') ? 1 + Math.floor(t * 8 + i) % 4 : 1}`); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
+  // 가로등: 낮엔 꺼진 기둥, 저녁엔 켜지기 시작(1→4), 켜진 뒤엔 flicker로 깜빡
+  LAMPS.forEach(([x, by], i) => list.push([by, () => { const im = img(tod === 0 ? 'objects/town/lamp_post' : `objects/lamp_light/lamp_light_${lampFrame(i)}`, tod === 2); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
   for (const p of people) if (out(p)) list.push([p.y, () => {
+    if (sh) shadowAt(p.x, p.y);
     const moving = !p.stand && p.wait <= 0;
     const rel = p.dir === 'guard' ? `characters/town_guard_combat/town_guard_idle_${1 + Math.floor(t * 4) % 4}` : `characters/${p.who}_walk4/${p.who}_${p.dir}_${frameOf(p, moving)}`;
     const im = img(rel); if (im) ctx.drawImage(im, Math.round(p.x - 16), Math.round(p.y - 30));
   }]);
-  for (const a of beasts) list.push([a.y, () => { const im = img(`characters/${a.who}_walk4/${a.who}_${a.dir}_${frameOf(a, a.vx || a.vy)}`); if (im) ctx.drawImage(im, Math.round(a.x - 16), Math.round(a.y - 30)); }]);
-  list.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
+  for (const a of beasts) list.push([a.y, () => { if (sh) shadowAt(a.x, a.y); const im = img(`characters/${a.who}_walk4/${a.who}_${a.dir}_${frameOf(a, a.vx || a.vy)}`); if (im) ctx.drawImage(im, Math.round(a.x - 16), Math.round(a.y - 30)); }]);
+  return list.sort((a, b) => a[0] - b[0]);
+}
+// 번개 그림(8프레임, 64px)과 화면 번쩍임
+function drawBolt() {
+  const b = bolt, u = b.t;
+  const a = (u < 0.06 ? 0.75 : u < 0.12 ? 0.1 : u < 0.2 ? 0.55 : u < 0.5 ? 0.55 * (1 - (u - 0.2) / 0.3) : 0) * (calm ? 0.25 : 1);   // 흔들림 줄이기면 번쩍임을 약하게
+  if (a > 0) { ctx.fillStyle = `rgba(235,240,255,${a})`; ctx.fillRect(0, 0, VW, VH); }
+  else { ctx.fillStyle = `rgba(4,6,20,${0.3 * (1 - (u - 0.5) / 0.6)})`; ctx.fillRect(0, 0, VW, VH); }   // 번쩍 뒤 어두워짐
+  if (u < 0.4) sprPx(`effects/lightning_strike_8f/lightning_strike_8f_${1 + Math.min(7, Math.floor(u * 20))}`, b.x, b.by - 32, 64);
+}
+const FXNAME = { ambient: '떠다니는 입자', daynight: '낮밤', light2d: '조명·그림자', flicker: '깜빡임', wind: '바람', lightning: '번개', typewriter: '타이핑', smoke: '굴뚝 연기', rain: '비', snow: '눈', fog: '안개' };
+function draw() {
+  base(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#2f6e3a'; ctx.fillRect(0, 0, VW, VH);
+  tint = tintNow();
+  if (!ground) ground = buildGround();
+  if (ground) {
+    ctx.drawImage(ground, 0, 0);
+    if (tint) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = tint; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  const season = seasonNow();
+  sortedSprites(season).forEach(([, f]) => f());   // 깊이 순서: 바닥 y가 작은 것부터
+  if (val('smoke')) drawSmoke();
+  if (tod > 0 && val('light2d')) drawDark();
   // 밤 불빛: 가로등 둘레를 더해 밝힘
   if (tod > 0) {
     ctx.globalCompositeOperation = 'lighter';
-    LAMPS.forEach(([x, by]) => { const r = tod === 2 ? 46 : 30, gr = ctx.createRadialGradient(x, by - 26, 2, x, by - 26, r); gr.addColorStop(0, `rgba(255,190,90,${tod === 2 ? 0.45 : 0.25})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gr; ctx.fillRect(x - r, by - 26 - r, r * 2, r * 2); });
+    LAMPS.forEach(([x, by], i) => { const r = lampR(i), gr = ctx.createRadialGradient(x, by - 26, 2, x, by - 26, r); gr.addColorStop(0, `rgba(255,190,90,${(tod === 2 ? 0.45 : 0.25) * lampK(i)})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gr; ctx.fillRect(x - r, by - 26 - r, r * 2, r * 2); });
     ctx.globalCompositeOperation = 'source-over';
   }
   // 말풍선(그림 위에, 빛깔 없이): 처음 0.15초는 커지며 나옴
@@ -209,10 +304,14 @@ function draw() {
     ctx.drawImage(im, Math.round(p.x - s / 2), Math.round(p.y - 44 - s / 2 + bob), s, s);
   }
   drawWeather();
+  if (val('ambient')) drawMotes();
+  if (bolt) drawBolt();
   if (talk) drawTalk();
   ctx.imageSmoothingEnabled = true;
-  const name = ['낮', '저녁', '밤'][tod];
-  gtext(`${name} · ${['봄', '여름', '가을', '겨울'][SEASON.indexOf(season)]}`, 790, 22, 15, '#fff', 'right');
+  gtext(`${['낮', '저녁', '밤'][tod]} · ${['봄', '여름', '가을', '겨울'][SEASON.indexOf(season)]}`, 790, 22, 15, '#fff', 'right');
+  if (val('daynight')) { ctx.fillStyle = 'rgba(17,22,58,.8)'; ctx.fillRect(700, 30, 90, 5); ctx.fillStyle = ['#ffe14d', '#ff9a5a', '#8fa0ff'][tod]; ctx.fillRect(700, 30, Math.round(90 * Math.min(1, todT / 12)), 5); }   // 다음 시간대까지
+  const fx = Object.keys(FXNAME).filter(id => val(id)).map(id => FXNAME[id]);
+  if (fx.length) gtext(fx.join(' · '), 10, 20, 12, '#cfe3ff', 'left');
 }
 reset();
 STAGES.village = { step, draw, tap: () => { tod = (tod + 1) % 3; todT = 0; } };

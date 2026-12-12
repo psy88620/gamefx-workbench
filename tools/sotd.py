@@ -5,6 +5,9 @@ python tools/sotd.py "C:/UnityProjects/SwordOfTheDead/My project/Assets/_Game/Ar
 - 프레임들의 합친 바운딩 박스로 잘라 칸 크기를 맞추고, 긴 변이 CELL을 넘으면 줄임
 - 빼는 것: Backups·Repair·Review, 보스 SpritesHD·SideViewBatch01(같은 동작의 다른 판), _Clean, SourceSheets, Sheets, Placeholders, 목 없는 처형자(보스) 전부
 - 한 폴더에 이름 앞부분이 다른 프레임 묶음이 섞여 있으면 따로 나눔
+- 정렬 정보(장면에서 발 위치·크기를 맞추는 데 씀): sw,sh 원본 프레임 크기 · ox,oy 자른 시작점(원본 px, 위 왼쪽 기준)
+  · k 줄인 배율(띠 px = 원본 px × k) · spriteMode·alignment·pivot([x,y] 0~1, 유니티처럼 아래 왼쪽 기준) · ppu(pixelsPerUnit)
+  원본 좌표 (px,py)의 띠 좌표 = ((px-ox)*k, (py-oy)*k). 피벗 원본 좌표 = (pivot[0]*sw, (1-pivot[1])*sh)
 - 원본 그림은 사용자 소유(CC0 아님). game-assets 저장소에는 넣지 않음
 """
 import json
@@ -21,6 +24,20 @@ WHO = {'Kairen': '카이렌', 'HeadlessExecutioner': '목 없는 처형자', 'Cu
        'SkeletonSwordsman': '해골 검사', 'WraithArcher': '망령 궁수'}
 ROLE = {'Characters': '주인공', 'Bosses': '보스', 'Enemies': '적'}
 OUT = Path(__file__).resolve().parent.parent
+# 유니티 SpriteAlignment(0~8) → 피벗(아래 왼쪽 기준). 9 = Custom(spritePivot 사용)
+ALIGN = {0: (.5, .5), 1: (0, 1), 2: (.5, 1), 3: (1, 1), 4: (0, .5), 5: (1, .5), 6: (0, 0), 7: (.5, 0), 8: (1, 0)}
+
+
+def meta_of(png):
+    """.png.meta에서 spriteMode·alignment·pivot·pixelsPerUnit를 읽음(없으면 유니티 기본값)"""
+    m = Path(str(png) + '.meta')
+    t = m.read_text(encoding='utf-8', errors='replace') if m.exists() else ''
+    num = lambda key, d: float(x.group(1)) if (x := re.search(rf'^  {key}: ([-\d.]+)', t, re.M)) else d
+    mode, align = int(num('spriteMode', 1)), int(num('alignment', 0))
+    pv = re.search(r'^  spritePivot: \{x: ([-\d.]+), y: ([-\d.]+)\}', t, re.M)
+    pivot = (float(pv.group(1)), float(pv.group(2))) if align == 9 and pv else ALIGN.get(align, (.5, .5))
+    return {'spriteMode': mode, 'alignment': align, 'pivot': [round(pivot[0], 6), round(pivot[1], 6)],
+            'ppu': int(p) if (p := num('spritePixelsToUnits', 100)) == int(p) else p}
 
 
 def bbox_of(ims):
@@ -44,7 +61,8 @@ def strip(files, dest):
     for i, im in enumerate(ims):
         sheet.paste(im.crop(box).resize((cw, ch), Image.LANCZOS), (i * cw, 0))
     sheet.save(dest, 'WEBP', quality=88, method=6)
-    return cw, ch
+    return {'w': cw, 'h': ch, 'sw': ims[0].width, 'sh': ims[0].height, 'ox': box[0], 'oy': box[1],
+            'k': round(cw / w, 6), **meta_of(files[0])}
 
 
 def anim_sets(art):
@@ -78,9 +96,9 @@ def main(art):
         if fid in seen:
             raise ValueError(f'이름 겹침: {fid}')
         seen.add(fid)
-        cw, ch = strip(fs, dest / f'{fid}.webp')
+        al = strip(fs, dest / f'{fid}.webp')
         items.append({'role': ROLE[role], 'who': who, 'whoKo': WHO.get(who, who), 'kind': kind, 'name': name,
-                      'file': f'sotd/{fid}.webp', 'n': len(fs), 'w': cw, 'h': ch})
+                      'file': f'sotd/{fid}.webp', 'n': len(fs), **al})
     for i, f in enumerate(sorted({p.name: p for p in art.glob('Characters/*/Concept/*/*.png')}.values())):
         im = Image.open(f).convert('RGBA')
         if im.width > CONCEPT_W:

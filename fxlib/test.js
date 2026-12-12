@@ -7,7 +7,9 @@
 'use strict';
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var DIR = __dirname, data = require(path.join(DIR, '..', 'data.js'));
-var ids = Object.keys(data.LIVE), DT = 1 / 60;
+// 코드 모듈이 있는 연출만(index.json). 나머지 무대 연출은 지시문으로만 받음
+var ids = require(path.join(DIR, 'index.json')).map(function (e) { return e.id; }), DT = 1 / 60;
+ids.forEach(function (id) { if (!data.LIVE[id]) throw new Error('index.json에 있는데 무대 연출이 아님: ' + id); });
 var fails = [], passed = 0, asserts = 0;
 
 // ── 가짜 2D 컨텍스트: 어떤 메서드든 아무것도 안 하는 함수, 속성은 저장 ──
@@ -190,5 +192,5 @@ ids.forEach(function (id) {
 });
 
 fails.forEach(function (f) { console.log('실패 ' + f); });
-console.log('fxlib 점검: 모듈 ' + passed + '/' + ids.length + ' 통과, 값 확인 ' + asserts + '개, 실패 ' + fails.length + '개');
+console.log('fxlib 점검: 모듈 ' + passed + '/' + ids.length + ' 통과, 값 확인 ' + asserts + '개, 실패 ' + fails.length + '개 (무대 연출 ' + Object.keys(data.LIVE).length + '개 중 나머지는 지시문만)');
 process.exit(fails.length ? 1 : 0);

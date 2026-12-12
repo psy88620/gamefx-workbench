@@ -2,7 +2,9 @@
    파일 순서: data.js → px.js → px-packs.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
 const isRange = id => LIVE[id] && LIVE[id][3] !== 'on';
 const byId = Object.fromEntries(FX.map(f => [f.id, f]));
-const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550, bgm: 60 };
+// 설정 판 2(2026-12-12): 원래 늘 보이던 동작을 연출 스위치로 바꾼 것들. 저장된 설정이 판 1이면 이것들을 켜서 합침(안 그러면 기존 사용자에게선 꺼져 보임)
+const SET_VER = 2, BASE2 = { typewriter: 1, daynight: 1, flicker: 1, pz_swap: 1, pz_pop: 1, pz_fall: 1 };
+const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550, bgm: 60, ...BASE2 };
 
 // ── 상태(브라우저에 기억) ──
 let on = { ...BASE }, engine = 'unity', calm = matchMedia('(prefers-reduced-motion: reduce)').matches, scene = 'arena', auto = true, artStyle = 'paint';
@@ -10,10 +12,11 @@ try {
   const s = JSON.parse(localStorage.getItem('gamefx.v1') || 'null');
   if (s) {
     on = Object.fromEntries(Object.entries(s.on || {}).filter(([k]) => byId[k]).map(([k, v]) => [k, isRange(k) ? Math.min(LIVE[k][1], Math.max(LIVE[k][0], Number.isFinite(+v) ? +v : LIVE[k][2])) : 1]));
+    if ((s.v || 1) < SET_VER) on = { ...on, ...BASE2 };
     engine = s.engine || engine; calm = !!s.calm; scene = SCENES.some(x => x[0] === s.scene) ? s.scene : scene; artStyle = s.art === 'pixel' ? 'pixel' : 'paint';
   }
 } catch (e) { }
-const save = () => { try { localStorage.setItem('gamefx.v1', JSON.stringify({ on, engine, calm, scene, art: artStyle })); } catch (e) { } };
+const save = () => { try { localStorage.setItem('gamefx.v1', JSON.stringify({ v: SET_VER, on, engine, calm, scene, art: artStyle })); } catch (e) { } };
 const val = id => on[id] == null ? 0 : (isRange(id) ? on[id] : 1);
 const calmK = () => calm ? 0.3 : 1;
 
@@ -122,7 +125,7 @@ function pxc(hex) {
   let best = 0, bd = 1e9; PAL_RGB.forEach((p, i) => { const d = (p[0] - c[0]) ** 2 * 2 + (p[1] - c[1]) ** 2 * 4 + (p[2] - c[2]) ** 2 * 3; if (d < bd) { bd = d; best = i; } });
   return (pxcMemo[hex] = '#' + PX_PAL[best]);
 }
-const ART_NAMES = ['bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
+const ART_NAMES = ['bg', 'run_bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
   'gem0', 'gem1', 'gem2', 'gem3', 'gem4', 'fx_spark', 'fx_slash', 'fx_smoke', 'fx_fire', 'fx_ice', 'fx_orb', 'fx_bolt', 'fx_ring', 'fx_steam',
   'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3', 'dm0', 'dm1', 'dm2',
   ...['brute', 'mage', 'skel', 'slime'].flatMap(k => [`en_${k}_hit`, `en_${k}_dead`]),
@@ -235,9 +238,9 @@ function hiss(freq, dur, vol, detune) {
   if (!live()) return; const n = ac.createBufferSource(), bp = ac.createBiquadFilter();
   n.buffer = noiseBuf; n.detune.value = detune || 0; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.8; n.connect(bp); env(bp, vol, dur); n.start();
 }
-function sfxHit(combo, crit) {
+function sfxHit(combo, crit, rate = 1) {   // rate: 음높이 흔들기(sfxpitch)가 정한 배율
   if (!live()) return;
-  const cents = val('combopitch') ? Math.min(12, combo) * 100 : 0;
+  const cents = (val('combopitch') ? Math.min(12, combo) * 100 : 0) + 1200 * Math.log2(rate);
   if (val('sfxhit')) { const v = on.sfxhit / 100 * 0.6; if (snd(crit ? 'crit' : 'hit', v * 1.3, 2 ** (cents / 1200))) { /* 파일 소리 */ } else { hiss(crit ? 3200 : 2200, 0.12, v, cents); const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.07); o.detune.value = cents; env(o, v * 0.5, 0.08); o.start(); o.stop(t + 0.1); } }
   if (val('sfxbass')) tone(120, 42, 0.22, on.sfxbass / 100 * 0.9);
   if (val('duck')) { const t = ac.currentTime, g = bgmGain || drone.gain, v = bgmGain ? on.bgm / 100 * 0.35 : 0.05;   // 배경음악이 있으면 그걸, 없으면 낮은 웅웅 소리를 잠깐 낮춤

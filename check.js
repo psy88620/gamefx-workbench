@@ -18,7 +18,7 @@ Object.entries(LIVE).forEach(([id, [min, max, def, unit]]) => {
   if (unit !== 'on') assert(min <= def && def <= max, id + ' 기본값이 범위 밖');
 });
 FX.filter(f => f.src === 'n').forEach(f => assert(LIVE[f.id], '추천인데 무대에 없음: ' + f.id));
-const sceneIds = SCENES.map(s => s[0]);
+const sceneIds = [...SCENES.map(s => s[0]), 'all'];   // 'all' = 화면 전체 효과(post.js)
 Object.entries(SCENE_OF).forEach(([id, sc]) => { assert(LIVE[id], '장면 지정인데 LIVE에 없음: ' + id); assert(sceneIds.includes(sc), id + ' 장면 없음: ' + sc); });
 GROUPS.forEach(([g]) => assert(FX.some(f => f.g === g && f.src === 'n'), g + ' 묶음에 추천 항목 없음'));
 console.log('ok: 전체 ' + FX.length + '개 (레퍼런스 ' + ref + ', 추천 ' + (FX.length - ref) + '), 무대 ' + Object.keys(LIVE).length + '개');

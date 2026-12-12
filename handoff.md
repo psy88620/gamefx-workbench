@@ -4,7 +4,7 @@
 
 ## 한 줄 요약
 
-게임 연출 216개(레퍼런스 178 + 추천 38)를 무대 6장면(훈련장·무리 전투·퍼즐·방 생성·마을·달리기)에서 켜고 끄며 실시간으로 보고, 켠 조합을 엔진별 구현 지시문으로 복사하고, 쓰인 그림을 PNG·ZIP으로 받는 웹 도구입니다. 빌드 과정 없는 순수 HTML·JS입니다.
+게임 연출 216개(레퍼런스 178 + 추천 38) 전부를 무대 12장면(훈련장·무리 전투·카이렌 액션·스킬·상태·퍼즐·방 생성·맵 생성·잠입 AI·마을·달리기·물리·보상 UI)과 화면 전체 효과(post.js)에서 켜고 끄며 실시간으로 보고, 켠 조합을 엔진별 구현 지시문으로 복사하고, 쓰인 그림을 PNG·ZIP으로 받는 웹 도구입니다. 빌드 과정 없는 순수 HTML·JS입니다.
 
 ## 주소
 
@@ -63,12 +63,12 @@
 
 ## 파일 구조
 
-스크립트는 일반 `<script>`라 맨 위의 let/const가 파일끼리 공유됩니다. 순서가 중요합니다: `data.js → px.js → px-packs.js → core.js → scene-*.js → ui.js → assets.js`.
+스크립트는 일반 `<script>`라 맨 위의 let/const가 파일끼리 공유됩니다. 순서가 중요합니다: `data.js → px.js → px-packs.js → core.js → scene-*.js → post.js → ui.js → sotd.js → sotd-view.js → assets.js`.
 
 | 파일 | 하는 일 |
 |-|-|
 | `index.html` | 화면 틀과 CSS. 왼쪽 `.stage`(탭·캔버스·조작·타임라인·설명·지시문), 오른쪽 `.menu`(찾기·묶음·필터·목록) |
-| `data.js` | `GROUPS`, `FX`(216개: id·ko·en·d·g·src), `LIVE`(무대 연출 72개의 [최소, 최대, 기본, 단위]), `SCENES`, `SCENE_OF` |
+| `data.js` | `GROUPS`, `FX`(216개: id·ko·en·d·g·src), `LIVE`(무대 연출 216개 전부의 [최소, 최대, 기본, 단위] 또는 켜기/끄기), `SCENE_OF`('all' = 화면 전체 효과), `SCENES`, `SCENE_OF` |
 | `px.js` | 도트 그림 짝 `PX_SRC`(작업대 이름 → game-assets `packs/` 경로), 도트 지원 장면 `PX_SCENES`, 32색 `PX_PAL` |
 | `sync-px.js` | `node sync-px.js ../game-assets`: game-assets `packs/`의 PNG 전부를 `px/`로 복사(미리보기 제외), `px-packs.js` 생성, LICENSE·palette.hex 복사, `PX_SRC` 경로와 팔레트 검사 |
 | `px-packs.js` | 자동 생성. `PX_PACKS`: 팩 → 묶음 → 파일(`px/` 아래 경로). 아티팩트는 다른 주소를, file://은 fetch를 막아서 JSON 대신 JS |
@@ -135,8 +135,8 @@
 0. **도트 그림체 남은 것**: 훈련장 콤보·선입력 같은 한글 글자는 아직 gtext(도트 글꼴은 숫자·기호뿐)
 1. **무리 전투의 플레이어 기사**: 일러스트는 아직 서 있는 그림 한 장(56px)이라 이동·회피·피격 때 자세가 없음(도트는 걷기 4프레임 있음). 걷기·회피 대시·피격 자세를 기사 레퍼런스로 만들기
 2. **허수아비·적 그림 정리**: 무리 전투 적은 3/4 위쪽 시점인데 피격 자세는 몸을 젖히는 그림이라 작게 보면 구분이 약할 수 있음. 실제 화면에서 크기·지속 시간(지금 0.16초)을 조정
-3. **무대에 없는 연출 153개**: 지금은 설명만 있음. 자주 쓰는 것부터 장면에 붙이기 (말풍선에 '설명용'으로 표시됨)
-4. **남은 새 에셋**: 회복 숫자(`ui/font_heal`)·글자 그림 MISS·BLOCK·HEAL·LEVEL UP·직선 장판(`telegraph_line`)은 무대에서 아직 안 씀. 달리기는 도트 전용(일러스트 그림 없음)
+3. ~~무대에 없는 연출~~ → 12-12 (6)에서 216개 전부 무대에 올림. 남은 건 아래 (6)의 '남은 점'
+4. ~~남은 새 에셋~~ → 회복 숫자·HEAL·BLOCK·직선 장판은 스킬 장면, LEVEL UP은 보상 UI, MISS는 무리 전투(구르기 무적 중 맞음)에서 씀. 달리기 일러스트는 숲 배경 한 장(`art/run_bg.webp`)만, 기사는 도트
 5. **크레딧**: Higgsfield 12-12 시작 190.73, 이번에 약 7 씀. gpt_image_2_6 medium 시트 한 장 1, high 1.25
 6. **파일 크기**: `scene-arena.js` 361줄로 커지는 중. 기사·허수아비 그리기를 따로 빼는 것을 고려
 
@@ -171,3 +171,21 @@
 - 주의: 에셋 탭·px/LICENSE·ZIP README는 CC0라고 적혀 있으므로 이 그림은 따로 칸·따로 이용 안내(사용자 소유, CC0 아님)
 - 구현(12-12): `python tools/sotd.py "<SotD>/My project/Assets/_Game/Art"` → `sotd/*.webp`(동작마다 가로 띠, 칸 긴 변 ≤256, 69개·445프레임) + `sotd.js`(`SOTD` 목록). 에셋 탭 'SwordOfTheDead' 칸은 `sotd-view.js`(assets.js가 `apack === 'sotd'`일 때 넘김). 시트 PNG·프레임 ZIP·지금 프레임 PNG·전부 ZIP, 엔진별 슬라이스 방법. build-artifact.py가 `sotd/*.webp`를 같이 담음
 - 목 없는 처형자(보스)는 품질이 낮다는 사용자 판단으로 전부 뺌(sotd.py SKIP). 유니티 쪽 그림이 바뀌면 sotd.py를 다시 돌리면 됨
+
+## 2026-12-12 (6): 연출 216개 전부 무대에 (새 장면 6개·화면 전체 효과·켜고 끔 점검 도구)
+사용자 요청: "무대에 적용할 수 있는 연출을 최대한 적용 … 눈으로 확인하고 … 켜고 끌때마다 프롬프트에도 적용되도록".
+- 새 장면(파일 하나씩, IIFE라 다시 읽으면 처음 상태): `scene-kairen.js` 카이렌 액션(SwordOfTheDead 그림, 카메라·몸놀림·격파 21개), `scene-skills.js` 스킬·상태(23), `scene-mapgen.js` 맵 생성(12), `scene-stealth.js` 잠입 AI(12), `scene-physics.js` 물리·절차 생물(18), `scene-reward.js` 보상 UI(12). 기존 `scene-runner.js`(플랫포머 조작 10개 추가, AI 누름 시점을 물리로 계산), `scene-village.js`(분위기 8), `scene-puzzle.js`(pz_* 12), `scene-arena.js`(sfxlayer·sfxpitch·haptic + 소리만 바꾸는 연출 7개를 오른쪽 아래 표시판으로 보여 줌).
+- `post.js`: SCENE_OF 'all' 13개(색수차·블룸·비네트·그레이딩·그레인·픽셀화·CRT·디더링·레터박스·페이드·아이리스·와이프·디졸브). ui.js loop에서 st.draw() 다음 postFx(dt). 전환은 장면을 바꿀 때 + 켜 두면 4초마다 시연.
+- 지시문: 각 연출의 참고(t) 칸을 무대에서 실제로 쓴 수치로 바꿈(data.js). 장면을 바꾸면 지시문도 다시 만듦(카이렌은 '512px 띠 일러스트' 문구).
+- 설정 판: core.js `SET_VER = 2`, `BASE2`(원래 늘 보이던 동작을 스위치로 묶은 typewriter·daynight·flicker·pz_swap·pz_pop·pz_fall) — 저장된 설정이 판 1이면 한 번 합침.
+- `PX_ONLY`(px.js): 일러스트판이 없는 장면. 일러스트를 골라도 도트로 보이고 안내 문구가 뜸.
+- `tools/fxdiff.js`(브라우저 점검): http로 연 페이지에서 `await fxdiff('<장면>', {frames, ids, with})` → 연출마다 켬/끔 화면 해시가 다르면 'diff'. Math.random·performance.now를 고정하고 장면 파일을 다시 읽어 처음 상태로 만듦. `_nondet: true`면 그 판은 못 믿음(그림을 처음 읽는 지연 때문에 가끔 생김) → 다시 돌림.
+- 결과(전부 http 페이지에서): 새·바뀐 장면 144개 모두 diff. 훈련장 소리 연출·속도 흐림(구르기와 함께)·체력 위기(켜 두면 10초마다 체력 20으로 시연)도 diff.
+- `tools/sotd.py`: sotd.js 항목에 sw·sh·ox·oy·k·spriteMode·alignment·pivot·ppu 추가(카이렌 장면이 발 위치·배율을 맞추는 데 씀). 웹p 파일은 바이트까지 그대로.
+- fxlib/test.js: index.json에 있는 72개 모듈만 검사(나머지 144개는 지시문만).
+- Higgsfield: 달리기 숲 배경 1장(1크레딧, `art/run_bg.webp`). 그림의 땅(아래 26%)은 잘라 내고 구덩이 아래는 어둡게, 한 장씩 좌우로 뒤집어 이음매를 없앰. 잔액 48.98: 내역상 12-12 16:57~17:18(한국 시간)에 Seedance 2.5 영상 3건(135)이 나갔는데 이 작업에서 부른 것은 아님(출처 확인 못 함).
+- 소리: game-assets의 새 parry·execute·fanfare와 새 보스 음악을 `node sync-px.js ../game-assets`로 snd-data.js에 넣고 훈련장·카이렌 막기, 카이렌 강공격 격파, 보상 UI 레벨 업에 연결(파일을 못 읽으면 예전 합성음).
+- 조합 불러오기·판 1 설정 JSON 불러오기에도 BASE2를 합침. 설정 JSON의 version은 이제 2. 판 1 localStorage로 직접 시험해 6개가 켜지고 v: 2로 저장되는 것 확인.
+- 흔들림 줄이기(calm): 번개 번쩍임 25%로, CRT 깜빡임 없음, 전환 4초 시연 없음(장면 바꿀 때만).
+- 지시문 참고 칸의 무대 전용 이름(카이렌·마법사·경비·도적 등)을 플레이어·적 같은 일반 이름으로 바꿈.
+- 남은 점: 직접 눌러야 보이는 것(피해 숫자 합치기·시선 집중·캔슬)은 자동 시연으로는 차이가 안 남. 무리 전투에서 구르기를 켠 채 20초 돌리면 예고 장판·경험치 막대가 켬/끔 차이가 안 남(보스 공격·레벨 업 시점이 늦음, 구르기를 끄면 차이 남). 8방향 걷기는 안 함(AI 그림은 32색·CC0 규칙과 안 맞음, 코드로 그리려면 draw.py에 대각선 그림을 따로 그려야 함). scene-arena.js 분리는 안 함(439줄, 800 미만이고 닫힌 상태를 나누면 고칠 곳이 많아짐). 소리는 귀로 들어 보지 않음.
