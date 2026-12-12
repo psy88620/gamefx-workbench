@@ -3,26 +3,32 @@
 let mode = 'fx';
 
 // ── 이름표 ──
-const PACKLAB = { characters: '캐릭터', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', buildings: '건물', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
-const PACK_ORDER = ['characters', 'effects', 'icons', 'objects', 'ui', 'buildings', 'tiles', 'backgrounds', 'paint'];
+const PACKLAB = { characters: '캐릭터', bosses: '보스', portraits: '초상화', effects: '이펙트', icons: '아이콘', objects: '사물', ui: 'UI', buildings: '건물', tiles: '타일', backgrounds: '배경', paint: '일러스트' };
+const PACK_ORDER = ['characters', 'bosses', 'portraits', 'effects', 'icons', 'objects', 'ui', 'buildings', 'tiles', 'backgrounds', 'paint'];
 const CHAR_KO = { merchant_woman: '여자 상인', fortune_teller: '점술가', training_master: '훈련장 마스터', village_boy: '꼬마(남)', village_girl: '꼬마(여)', innkeeper: '여관 주인', bartender: '주점 주인', healer: '치유사', librarian: '사서',
   village_chief: '촌장', town_guard: '경비병', guild_clerk: '길드 접수원', banker: '은행원', stable_keeper: '마구간지기', grandma: '할머니', grandpa: '할아버지', bard: '음유시인', fisherman: '어부', flower_girl: '꽃 파는 소녀', peddler: '떠돌이 상인',
   cat: '고양이', dog: '개', chicken: '닭', cow: '소', horse: '말', sheep: '양', pig: '돼지',
-  archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령' };
+  archer: '궁수', knight: '기사', blacksmith: '대장장이', cleric: '사제', farmer: '농부', merchant: '상인', rogue: '도적', wizard: '마법사', barbarian: '야만전사', goblin: '고블린', skeleton: '해골', zombie: '좀비', orc: '오크', dark_knight: '흑기사', bat: '박쥐', ghost: '유령', rat: '쥐', slime: '슬라임', spider: '거미', wolf: '늑대', baby_dragon: '아기 용', fire_spirit: '불 정령', golem: '골렘', imp: '임프', mimic: '미믹', mushroom_monster: '버섯 몬스터', treant: '나무 정령', dragon: '드래곤', lich: '리치', slime_king: '킹 슬라임' };
 const GLAB = { villagers: '주민', animals: '동물', town: '마을', landmarks: '명소', town_night: '마을 (밤)', landmarks_night: '명소 (밤)', crop_wheat: '밀 자라기', crop_carrot: '당근 자라기', tree_seasons: '사계절 나무', emotes: '표정 말풍선', road: '돌길 오토타일', village: '마을',
   windows: '창 (9분할)', buttons: '버튼 (9분할)', bars: '막대 (체력·마나)', font: '숫자 글꼴', grass: '풀·흙 오토타일', shore: '물가 오토타일', heroes: '영웅', monsters: '몬스터', monsters_2: '몬스터 2', props: '소품', armor: '방어구', basics: '기본', food: '음식', magic: '마법', materials: '재료', tools: '도구', extras: '추가', dungeon: '던전', castle: '성', decor: '장식·지형', hud: 'HUD·커서',
   slash: '베기', hit_spark: '타격 불꽃', explosion: '폭발', smoke: '연기', fireball: '화염구', ice_shard: '얼음 조각', lightning_ball: '번개 구슬', magic_orb: '마법 구슬', heal: '회복', level_up: '레벨 업', shockwave: '충격파', lightning_strike: '낙뢰',
   meteor: '운석 낙하', tornado: '회오리', earth_spikes: '바위 가시', water_splash: '물보라', holy_pillar: '빛기둥', dark_vortex: '어둠 소용돌이', magic_circle: '마법진', summon_portal: '소환문',
   critical_hit: '치명타', cross_slash: '십자 베기', sword_wave: '검기', thunder_slam: '번개 강타', shield_bubble: '보호막', poison_cloud: '독구름', frost_nova: '서리 폭발', flame_pillar: '불기둥',
-  firework: '폭죽', gold_burst: '금화 터짐', teleport: '순간이동', rainbow_star: '무지개 별', holy_arrow: '빛 화살', wind_blade: '바람 칼날', acid_ball: '산성 구슬', shadow_bolt: '그림자 화살' };
-const PROJ_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
-const LOOP_FX = ['fireball', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
+  firework: '폭죽', gold_burst: '금화 터짐', teleport: '순간이동', rainbow_star: '무지개 별', holy_arrow: '빛 화살', wind_blade: '바람 칼날', acid_ball: '산성 구슬', shadow_bolt: '그림자 화살',
+  status_burn: '화상 (반복)', status_poison: '중독 (반복)', status_freeze: '빙결 (반복)', status_stun: '기절 (반복)', status_buff: '강화 오라 (반복)', status_curse: '저주 (반복)', status_sleep: '수면 (반복)', status_charm: '매혹 (반복)',
+  slash_8f: '베기 8프레임', explosion_8f: '폭발 8프레임', hit_spark_8f: '타격 불꽃 8프레임', critical_hit_8f: '치명타 8프레임', fireball_8f: '화염구 8프레임', lightning_strike_8f: '낙뢰 8프레임',
+  footstep_dust: '발먼지', landing_dust: '착지 먼지', death_poof: '사망 연기', dash_trail: '대시 잔상',
+  cave: '동굴', forest: '숲 (시차 3겹)', decals: '그림자·바닥 흔적', status: '상태이상', boss_bar: '보스 체력바', cooldown: '쿨다운 덮개',
+  knight: '기사', archer: '궁수', wizard: '마법사', rogue: '도적', cleric: '사제', barbarian: '야만전사', blacksmith: '대장장이', farmer: '농부', merchant: '상인' };
+const PROJ_FX = ['fireball', 'fireball_8f', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
+const LOOP_FX = ['fireball', 'fireball_8f', 'status_burn', 'status_poison', 'status_freeze', 'status_stun', 'status_buff', 'status_curse', 'status_sleep', 'status_charm', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
 // 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
 const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
 const vsel = { walk4: 'down', combat: 'idle' };
 // 움직이는 묶음의 짧은 이름(고정 그림 옆에 놓일 때)
 const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
-  potion_bubble: '물약 보글보글', lamp_light: '가로등 켜짐', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물' };
+  potion_bubble: '물약 보글보글', lamp_light: '가로등 켜짐', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물',
+  lava_anim: '흐르는 용암', poison_anim: '독 늪', cooldown: '쿨다운 덮개', break_crate: '상자 부서짐', break_pot: '항아리 부서짐', break_barrel: '통 부서짐', break_crystal: '수정 부서짐' };
 // 움직이는 묶음 → 그 고정 그림(라이브러리에서 고정 그림 바로 뒤에 놓음). _walk4·_combat은 캐릭터 이름으로 찾음
 const ANIM_BASE = { coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
   chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', lamp_light: 'objects/town/lamp_post', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };
