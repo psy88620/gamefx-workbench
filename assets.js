@@ -120,11 +120,12 @@ function visibleGroups() {
   return out.filter(x => x.fs.length);
 }
 function renderLib() {
-  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)]), ['sounds', '효과음·음악', SND_LIST.length]];
+  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)]), ['sounds', '효과음·음악', SND_LIST.length], ...(SOTD_LIST.length ? [['sotd', 'SwordOfTheDead', SOTD_LIST.reduce((a, x) => a + x.n, 0)]] : [])];
   $('#anav').innerHTML = nav.map(([k, n, c]) => `<button class="ni" data-p="${k}" aria-current="${apack === k}">${n} <i>${c}</i></button>`).join('');
   $('#aK').innerHTML = [1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('');
-  $('#aK').hidden = apack === 'sounds';
+  $('#aK').hidden = apack === 'sounds' || apack === 'sotd';
   if (apack === 'sounds') return renderSndLib();
+  if (apack === 'sotd') return renderSotdLib();
   const vis = visibleGroups(), shown = new Set(vis.map(x => x.gi));
   $('#alt').textContent = apack === 'all' ? '전체' : PACKLAB[apack];
   $('#alc').textContent = vis.reduce((a, x) => a + (x.g.anim ? x.g.frames.length : x.fs.length), 0) + '장';
@@ -151,9 +152,11 @@ function renderLib() {
   $('#alist').innerHTML = out || '<p class="none" style="padding:24px 16px">찾는 에셋이 없습니다</p>';
 }
 $('#aq').oninput = renderLib;
-$('#anav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const was = apack; apack = b.dataset.p; renderLib(); $('#alist').scrollTop = 0; if ((was === 'sounds') !== (apack === 'sounds')) renderView(); } };
+$('#anav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const was = apack; apack = b.dataset.p; renderLib(); $('#alist').scrollTop = 0; const sp = p => p === 'sounds' || p === 'sotd' ? p : ''; if (sp(was) !== sp(apack)) renderView(); } };
 $('#aK').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pxScale = +b.dataset.k; renderLib(); renderDl(); } };
 $('#alist').onclick = e => {
+  const ob = e.target.closest('[data-o]');
+  if (ob) { csotd = +ob.dataset.o; sotdF = 0; vplay = true; for (const x of $('#alist').querySelectorAll('[aria-current=true]')) x.setAttribute('aria-current', 'false'); ob.setAttribute('aria-current', 'true'); renderView(); return; }
   const sb = e.target.closest('[data-s]'); if (sb) { csnd = sb.dataset.s; sndPlay(csnd); renderSndLib(); renderView(); return; }
   const b = e.target.closest('[data-g]'); if (!b) return;
   cur = { g: +b.dataset.g, i: +b.dataset.i }; if (LIB[cur.g].anim) vplay = true;
@@ -165,8 +168,9 @@ $('#alist').onclick = e => {
 const vcv = $('#vcv'), vx = vcv.getContext('2d');
 let vt0 = performance.now(), vlast = 0;
 function renderView() {
-  const isS = apack === 'sounds'; $('#vZoom').hidden = $('#vBg').hidden = isS; $('#vPal').parentNode.querySelector('.ph b').textContent = isS ? '소리' : '팔레트';
+  const isS = apack === 'sounds'; $('#vZoom').hidden = $('#vBg').hidden = isS; $('#vPal').parentNode.querySelector('.ph b').textContent = isS ? '소리' : apack === 'sotd' ? '설명' : '팔레트';
   if (isS) return renderSndView();
+  if (apack === 'sotd') return renderSotdView();
   const g = LIB[cur.g], f = g.frames[cur.i] || g.frames[0];
   $('#vName').textContent = g.anim ? g.lab : f.nm;
   const im = imgOf(f.src);
@@ -191,10 +195,11 @@ $('#vDir').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) retu
 const togglePlay = () => { vplay = !vplay; $('#vPlay').setAttribute('aria-pressed', vplay); vt0 = performance.now(); };
 $('#vPlay').onclick = togglePlay;
 $('#vFps').oninput = e => { vfps = +e.target.value; $('#vFpsV').textContent = vfps + 'fps'; };
-$('#vFrames').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; cur.i = +b.dataset.f; if (LIB[cur.g].anim) { vplay = false; $('#vPlay').setAttribute('aria-pressed', 'false'); } else renderView(); renderPal(); };
+$('#vFrames').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; if (apack === 'sotd') { sotdF = +b.dataset.f; vplay = false; $('#vPlay').setAttribute('aria-pressed', 'false'); return; } cur.i = +b.dataset.f; if (LIB[cur.g].anim) { vplay = false; $('#vPlay').setAttribute('aria-pressed', 'false'); } else renderView(); renderPal(); };
 addEventListener('keydown', e => {
   if (mode !== 'as' || e.target.closest('input,select,textarea,button')) return;
   if (apack === 'sounds') { if (e.code === 'Space') { e.preventDefault(); sndPlay(csnd); } return; }
+  if (apack === 'sotd') { if (e.code === 'Space') { e.preventDefault(); togglePlay(); } return; }
   const g = LIB[cur.g];
   if (e.code === 'Space' && g.anim) { e.preventDefault(); togglePlay(); }
   if (g.kind === 'walk4') { const d = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' }[e.key]; if (d) { e.preventDefault(); vsel.walk4 = d; renderView(); } }
@@ -218,6 +223,7 @@ function vloop(now) {
   if (mode !== 'as') return;
   requestAnimationFrame(vloop);
   if (apack === 'sounds') return drawWave(now);
+  if (apack === 'sotd') return drawSotd(now);
   const g = LIB[cur.g], dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(vcv.clientWidth * dpr), H = Math.round(vcv.clientHeight * dpr);
   if (!W || !H) return;
   if (vcv.width !== W || vcv.height !== H) { vcv.width = W; vcv.height = H; }
@@ -251,6 +257,7 @@ function vloop(now) {
 
 // ── 팔레트: 이 그림(애니메이션이면 지금 방향의 모든 프레임)이 쓰는 색 ──
 function renderPal() {
+  if (apack === 'sotd' || apack === 'sounds') return;   // 이 칸들은 자기 설명을 씀(그림이 늦게 읽혀도 덮어쓰지 않게)
   const g = LIB[cur.g];
   if (!g.px) { $('#vPal').innerHTML = ''; $('#vPalN').textContent = ''; $('#vTip').textContent = g.frames[cur.i]?.nm.startsWith('fx_') ? '일러스트 이펙트는 검은 배경 그림입니다. 엔진에서 더하기(Additive) 합성으로 겹치면 검은색이 사라집니다.' : '일러스트는 색 제한이 없는 투명 PNG입니다. 무대의 일러스트 그림체에 쓰는 그림입니다.'; return; }
   const used = new Set();
@@ -280,6 +287,7 @@ const HOW = {
   phaser: s => `new Phaser.Game({ pixelArt: true, ... })\nthis.load.spritesheet('k', 'sheet.png', { frameWidth: ${s}, frameHeight: ${s} });\nthis.anims.create({ key: 'walk', frames: this.anims.generateFrameNumbers('k', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });`,
 };
 function renderHow() {
+  if (apack === 'sotd') return renderSotdView();
   const g = LIB[cur.g];
   let s = g.px ? HOW[engine](g.size * pxScale) : (g.frames[cur.i]?.nm.startsWith('fx_') ? '검은 배경 이펙트: 머티리얼/블렌드를 Additive(더하기)로.\n나머지: 투명 PNG 그대로, 필터는 Bilinear.' : '투명 PNG 그대로 쓰면 됩니다. 필터는 Bilinear.');
   if (g.anim) s += `\n\n권장 속도: ${vfps}fps` + (g.kind === 'walk4' ? `\n방향 줄 순서: 아래(0~3) 왼쪽(4~7) 오른쪽(8~11) 위(12~15)` : g.kind === 'combat' ? `\n동작 줄 순서: 대기(0~3, 반복) 공격(4~7) 피격(8~11) 쓰러짐(12~15, 마지막 프레임에서 멈춤)` : '') + (g.fx && !LOOP_FX.includes(g.name) ? '\n반복 끔(한 번 재생 후 제거)' : '');
@@ -341,6 +349,7 @@ $('#vDl').onclick = async e => {
 $('#aZip').onclick = async () => {
   await dlReady;
   if (apack === 'sounds') return sndZip();
+  if (apack === 'sotd') return sotdZip();
   const vis = visibleGroups(), k = pxScale, files = [], pre = 'game-assets/';
   const b = $('#aZip'), old = b.textContent; b.textContent = 'ZIP 만드는 중…';
   try {

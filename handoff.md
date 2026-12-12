@@ -169,3 +169,5 @@
 - 사용자 질문: "'C:\UnityProjects\SwordOfTheDead' 이 폴더 안의 에셋들도 분류해서 넣을 수 있지?" → 답: **작업대에만**(game-assets CC0 저장소에는 넣지 않음), **아티팩트와 공개 Pages 둘 다** 올려도 됨
 - 내용: `My project/Assets/_Game/Art`에 512px 다크 판타지 그림 약 857장(카이렌 263, 목 없는 처형자 400, 적 4종 193, 설정 시트). Backups·Repair·Validation 사본은 뺄 것, Sprites/SpritesHD/SideViewBatch01/_Clean 중복 정리
 - 주의: 에셋 탭·px/LICENSE·ZIP README는 CC0라고 적혀 있으므로 이 그림은 따로 칸·따로 이용 안내(사용자 소유, CC0 아님)
+- 구현(12-12): `python tools/sotd.py "<SotD>/My project/Assets/_Game/Art"` → `sotd/*.webp`(동작마다 가로 띠, 칸 긴 변 ≤256, 69개·445프레임) + `sotd.js`(`SOTD` 목록). 에셋 탭 'SwordOfTheDead' 칸은 `sotd-view.js`(assets.js가 `apack === 'sotd'`일 때 넘김). 시트 PNG·프레임 ZIP·지금 프레임 PNG·전부 ZIP, 엔진별 슬라이스 방법. build-artifact.py가 `sotd/*.webp`를 같이 담음
+- 목 없는 처형자(보스)는 품질이 낮다는 사용자 판단으로 전부 뺌(sotd.py SKIP). 유니티 쪽 그림이 바뀌면 sotd.py를 다시 돌리면 됨
