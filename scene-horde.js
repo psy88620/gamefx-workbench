@@ -42,7 +42,7 @@ function spawnBoss() {
   const x = Math.max(80, Math.min(WW - 80, pl.x + Math.cos(a) * 260)), y = Math.max(90, Math.min(WH - 40, pl.y + Math.sin(a) * 190));
   boss = { who, x, y, vx: 0, vy: 0, hp: BOSS_HP, dir: 'down', atk: 0, cd: 2, fl: 0, hit: 0, dead: 0, slam: 0, t: 0, aimL: false };
   trauma = 1; say(BOSS_KO[who] + ' 등장!', x, y - 90, '#ff6b7d'); PFX.add('effects/summon_portal/summon_portal', 4, x, y - 30, 144, 8);
-  tone(95, 38, 1.1, 0.7, 'sawtooth'); tone(140, 60, 0.8, 0.4, 'square');   // 포효
+  snd('portal', 0.4); if (!snd('boss_roar', 0.8)) { tone(95, 38, 1.1, 0.7, 'sawtooth'); tone(140, 60, 0.8, 0.4, 'square'); }   // 포효
 }
 function stepBoss(dt) {
   if (!pxOn()) { boss = null; bossT = 0; return; }   // 보스 그림은 도트뿐이라 일러스트 그림체에서는 나오지 않음
@@ -56,10 +56,11 @@ function stepBoss(dt) {
   if ((b.cd -= dt) <= 0 && d < 460) {
     b.cd = 2.4; b.atk = 0.5; b.aimL = dx < 0;
     if (b.who === 'slime_king') b.slam = 0.5;
-    else for (let i = -1; i <= 1; i++) { const a = Math.atan2(dy, dx) + i * 0.22; eb.push({ x: b.x, y: b.y - 30, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, t: 0, gz: false, k: b.who === 'dragon' ? 'dragon_fireball' : 'curse_orb' }); }
+    else snd(b.who === 'dragon' ? 'fireball' : 'magic_cast', 0.45, b.who === 'dragon' ? 1 : 0.7);
+    if (b.who !== 'slime_king') for (let i = -1; i <= 1; i++) { const a = Math.atan2(dy, dx) + i * 0.22; eb.push({ x: b.x, y: b.y - 30, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, t: 0, gz: false, k: b.who === 'dragon' ? 'dragon_fireball' : 'curse_orb' }); }
   }
   if (b.slam > 0 && (b.slam -= dt) <= 0) {
-    trauma = Math.min(1, trauma + 0.5); tone(80, 30, 0.3, 0.8);
+    trauma = Math.min(1, trauma + 0.5); snd('explosion', 0.7, 0.8) || tone(80, 30, 0.3, 0.8);
     PFX.add('effects/shockwave/shockwave', 4, b.x, b.y, 176, 12); PFX.add('effects/landing_dust/landing_dust', 4, b.x, b.y, 128, 12);
     if (d < 110) hurt(14, b.x, b.y);
   }
@@ -68,9 +69,9 @@ function stepBoss(dt) {
 function hitBoss(s) {
   const b = boss, dmg = Math.round(rnd(9, 14)); b.hp -= dmg; b.fl = val('flash') ? on.flash / 1000 : 0; b.hit = 0.16;
   if (val('dmgnum')) nums.push({ x: b.x, y: b.y - 86, n: dmg, t: 0 });
-  PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 48, 16);
+  PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 48, 16); snd('magic_hit', 0.3);
   if (b.hp > 0) return;
-  b.dead = 0.0001; trauma = 1; say(BOSS_KO[b.who] + ' 격파!', b.x, b.y - 90, '#ffe14d'); tone(660, 1320, 0.4, 0.15, 'triangle');
+  b.dead = 0.0001; trauma = 1; say(BOSS_KO[b.who] + ' 격파!', b.x, b.y - 90, '#ffe14d'); snd('explosion', 0.7) || tone(660, 1320, 0.4, 0.15, 'triangle');
   PFX.add('effects/explosion_8f/explosion_8f', 8, b.x, b.y - 30, 192, 14);
   for (let i = 0; i < 12; i++) gems.push({ x: b.x, y: b.y, vx: rnd(-200, 200), vy: rnd(-200, 200), t: 0 });
 }
@@ -87,11 +88,11 @@ function hurt(dmg, fromX, fromY) {
   if (pl.inv > 0) return;
   pl.hp -= dmg; pl.inv = 0.6; pl.fl = 0.12; trauma = Math.min(1, trauma + 0.35);
   if (val('hitdir')) arcs.push({ a: Math.atan2(fromY - pl.y, fromX - pl.x), t: 0 });
-  tone(180, 70, 0.15, 0.4, 'square');
+  snd('hit_heavy', 0.4, 1.2) || tone(180, 70, 0.15, 0.4, 'square');
   if (pl.hp <= 0) { pl.hp = 100; burst(pl.x, pl.y, 30, '#ffffff', 500); en = en.filter(e => Math.hypot(e.x - pl.x, e.y - pl.y) > 260); say('다시 시작', pl.x, pl.y - 40, '#fff'); }
 }
 function kill(e) {
-  e.dead = true; poofs.push({ x: e.x, y: e.y, t: 0 }); PFX.add('effects/death_poof/death_poof', 4, e.x, e.y - 12, 56, 12); if (ART[e.look + '_dead'] || pxOn()) bodies.push({ x: e.x, y: e.y, look: e.look, flip: e.vx < 0, t: 0 }); burst(e.x, e.y, 12, e.kind === 'shooter' ? '#b48cff' : '#ff6b7d', 300);
+  e.dead = true; snd(`kenney/impactPunch_heavy_00${Math.floor(Math.random() * 5)}`, 0.2); poofs.push({ x: e.x, y: e.y, t: 0 }); PFX.add('effects/death_poof/death_poof', 4, e.x, e.y - 12, 56, 12); if (ART[e.look + '_dead'] || pxOn()) bodies.push({ x: e.x, y: e.y, look: e.look, flip: e.vx < 0, t: 0 }); burst(e.x, e.y, 12, e.kind === 'shooter' ? '#b48cff' : '#ff6b7d', 300);
   gems.push({ x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0 }); trauma = Math.min(1, trauma + 0.06);
 }
 
@@ -118,7 +119,7 @@ function step(dt) {
     const want = e.kind === 'shooter' ? (d > 240 ? 1 : d < 180 ? -1 : 0) : 1, sp = e.kind === 'shooter' ? 60 : 78;
     e.vx += (dx / d * sp * want - e.vx) * Math.min(1, 6 * dt); e.vy += (dy / d * sp * want - e.vy) * Math.min(1, 6 * dt);
     e.fl -= dt; e.hit = (e.hit || 0) - dt; e.atk -= dt; e.dir = face(e.vx, e.vy, e.dir);
-    if (e.kind === 'shooter' && (e.cd -= dt) <= 0) { e.cd = 2.4; e.atk = 0.4; e.aimL = dx < 0; eb.push({ x: e.x, y: e.y, vx: dx / d * 150, vy: dy / d * 150, t: 0, gz: false }); }
+    if (e.kind === 'shooter' && (e.cd -= dt) <= 0) { e.cd = 2.4; e.atk = 0.4; e.aimL = dx < 0; eb.push({ x: e.x, y: e.y, vx: dx / d * 150, vy: dy / d * 150, t: 0, gz: false }); snd('arrow_shoot', 0.2); }
     if (e.kind !== 'shooter' && d < 52 && e.atk <= -0.5) { e.atk = 0.4; e.aimL = dx < 0; }   // 가까우면 휘두르기(0.4초) 후 0.5초 쉼
     if (d < 24) hurt(9, e.x, e.y);
     if (d < nd) { nd = d; near = e; }
@@ -140,7 +141,7 @@ function step(dt) {
     pl.shotT = 0.28; let a = Math.atan2(near.y - pl.y, near.x - pl.x);
     if (pl.shotN++ % 2 === 0) { pl.atk = 0.24; pl.atkL = near.x < pl.x; }   // 두 발에 한 번 칼을 휘두르는 자세(도트)
     if (val('aimassist')) { const tt = nd / 640; a = Math.atan2(near.y + near.vy * tt - pl.y, near.x + near.vx * tt - pl.x); } else a += rnd(-0.38, 0.38);
-    shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, t: 0 }); tone(900, 500, 0.05, 0.05, 'square');
+    shots.push({ x: pl.x, y: pl.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, t: 0 }); snd('magic_cast', 0.08, 1.6) || tone(900, 500, 0.05, 0.05, 'square');
   }
   shots = shots.filter(s => {
     s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -149,14 +150,14 @@ function step(dt) {
     if (e) {
       const dmg = Math.round(rnd(9, 14)); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.hit = 0.16; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
       if (val('dmgnum')) { if (val('dmgmerge') && e.num && e.num.t < 0.45) { e.num.n += dmg; e.num.t = 0; } else { e.num = { x: e.x, y: e.y - 16, n: dmg, t: 0 }; nums.push(e.num); } }
-      burst(s.x, s.y, 3, '#fff6c2', 200); PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 40, 16); if (e.hp <= 0) kill(e); return false;
+      burst(s.x, s.y, 3, '#fff6c2', 200); PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 40, 16); snd('magic_hit', 0.12, 1.3); if (e.hp <= 0) kill(e); return false;
     }
     return s.t < 0.8;
   });
   en = en.filter(e => !e.dead);
   eb = eb.filter(b => {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; const d = Math.hypot(b.x - pl.x, b.y - pl.y);
-    if (d < (b.k ? 16 : 10) && pl.inv <= 0) { hurt(b.k ? 10 : 6, b.x, b.y); if (b.k) PFX.add(`effects/${b.k}_hit/${b.k}_hit`, 4, b.x, b.y, 64, 12); return false; }
+    if (d < (b.k ? 16 : 10) && pl.inv <= 0) { hurt(b.k ? 10 : 6, b.x, b.y); if (b.k) PFX.add(`effects/${b.k}_hit/${b.k}_hit`, 4, b.x, b.y, 64, 12); else snd('arrow_hit', 0.4); return false; }
     if (d < 30 && !b.gz && val('graze')) { b.gz = true; grazeN++; burst(pl.x, pl.y, 6, '#9fe0ff', 220); say('스침', pl.x + 24, pl.y - 30, '#9fe0ff'); tone(2200, 2600, 0.06, 0.06, 'triangle'); }
     return b.t < 4;
   });
@@ -170,7 +171,7 @@ function step(dt) {
     return g.t < 12;
   });
   if (xp >= NEED()) {
-    if (val('xpbar')) { if (xpShow >= 0.999) { xp -= NEED(); lvl++; xpShow = 0; lvlFlash = 0.6; say('레벨 ' + lvl, pl.x, pl.y - 50, '#ffe14d'); tone(660, 1320, 0.3, 0.12, 'triangle'); } }
+    if (val('xpbar')) { if (xpShow >= 0.999) { xp -= NEED(); lvl++; xpShow = 0; lvlFlash = 0.6; say('레벨 ' + lvl, pl.x, pl.y - 50, '#ffe14d'); snd('level_up', 0.35) || tone(660, 1320, 0.3, 0.12, 'triangle'); } }
     else { xp -= NEED(); lvl++; }
   }
   const target = Math.min(1, xp / NEED());

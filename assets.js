@@ -94,7 +94,7 @@ function setMode(m) {
   for (const b of $('#mode').children) b.setAttribute('aria-selected', b.dataset.mode === m);
   $('.stage').hidden = $('#fxmenu').hidden = m === 'as';
   $('#lib').hidden = $('#libmenu').hidden = m !== 'as';
-  $('#tophint').textContent = m === 'as' ? `도트 ${pxCount}장 · 일러스트 ${paintCount}장 · CC0` : '파란 점 = 무대에서 보임';
+  $('#tophint').textContent = m === 'as' ? `도트 ${pxCount}장 · 일러스트 ${paintCount}장 · 효과음 ${SND_LIST.length}개 · CC0` : '파란 점 = 무대에서 보임';
   try { history.replaceState(null, '', m === 'as' ? '#assets' : location.pathname + location.search); } catch (e) { /* 액자 안·파일 주소에선 주소를 못 바꿀 수 있음 */ }
   if (m === 'as') { renderLib(); renderView(); requestAnimationFrame(vloop); }
 }
@@ -117,9 +117,11 @@ function visibleGroups() {
   return out.filter(x => x.fs.length);
 }
 function renderLib() {
-  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)])];
+  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)]), ['sounds', '효과음', SND_LIST.length]];
   $('#anav').innerHTML = nav.map(([k, n, c]) => `<button class="ni" data-p="${k}" aria-current="${apack === k}">${n} <i>${c}</i></button>`).join('');
   $('#aK').innerHTML = [1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('');
+  $('#aK').hidden = apack === 'sounds';
+  if (apack === 'sounds') return renderSndLib();
   const vis = visibleGroups(), shown = new Set(vis.map(x => x.gi));
   $('#alt').textContent = apack === 'all' ? '전체' : PACKLAB[apack];
   $('#alc').textContent = vis.reduce((a, x) => a + (x.g.anim ? x.g.frames.length : x.fs.length), 0) + '장';
@@ -146,9 +148,10 @@ function renderLib() {
   $('#alist').innerHTML = out || '<p class="none" style="padding:24px 16px">찾는 에셋이 없습니다</p>';
 }
 $('#aq').oninput = renderLib;
-$('#anav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { apack = b.dataset.p; renderLib(); $('#alist').scrollTop = 0; } };
+$('#anav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const was = apack; apack = b.dataset.p; renderLib(); $('#alist').scrollTop = 0; if ((was === 'sounds') !== (apack === 'sounds')) renderView(); } };
 $('#aK').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pxScale = +b.dataset.k; renderLib(); renderDl(); } };
 $('#alist').onclick = e => {
+  const sb = e.target.closest('[data-s]'); if (sb) { csnd = sb.dataset.s; sndPlay(csnd); renderSndLib(); renderView(); return; }
   const b = e.target.closest('[data-g]'); if (!b) return;
   cur = { g: +b.dataset.g, i: +b.dataset.i }; if (LIB[cur.g].anim) vplay = true;
   for (const x of $('#alist').querySelectorAll('[aria-current=true]')) x.setAttribute('aria-current', 'false');
@@ -159,6 +162,8 @@ $('#alist').onclick = e => {
 const vcv = $('#vcv'), vx = vcv.getContext('2d');
 let vt0 = performance.now(), vlast = 0;
 function renderView() {
+  const isS = apack === 'sounds'; $('#vZoom').hidden = $('#vBg').hidden = isS; $('#vPal').parentNode.querySelector('.ph b').textContent = isS ? '소리' : '팔레트';
+  if (isS) return renderSndView();
   const g = LIB[cur.g], f = g.frames[cur.i] || g.frames[0];
   $('#vName').textContent = g.anim ? g.lab : f.nm;
   const im = imgOf(f.src);
@@ -186,6 +191,7 @@ $('#vFps').oninput = e => { vfps = +e.target.value; $('#vFpsV').textContent = vf
 $('#vFrames').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; cur.i = +b.dataset.f; if (LIB[cur.g].anim) { vplay = false; $('#vPlay').setAttribute('aria-pressed', 'false'); } else renderView(); renderPal(); };
 addEventListener('keydown', e => {
   if (mode !== 'as' || e.target.closest('input,select,textarea,button')) return;
+  if (apack === 'sounds') { if (e.code === 'Space') { e.preventDefault(); sndPlay(csnd); } return; }
   const g = LIB[cur.g];
   if (e.code === 'Space' && g.anim) { e.preventDefault(); togglePlay(); }
   if (g.kind === 'walk4') { const d = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' }[e.key]; if (d) { e.preventDefault(); vsel.walk4 = d; renderView(); } }
@@ -208,6 +214,7 @@ const CHECK = (() => { const c = document.createElement('canvas'); c.width = c.h
 function vloop(now) {
   if (mode !== 'as') return;
   requestAnimationFrame(vloop);
+  if (apack === 'sounds') return drawWave(now);
   const g = LIB[cur.g], dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(vcv.clientWidth * dpr), H = Math.round(vcv.clientHeight * dpr);
   if (!W || !H) return;
   if (vcv.width !== W || vcv.height !== H) { vcv.width = W; vcv.height = H; }
@@ -310,6 +317,7 @@ function renderDl() {
 }
 const anote = t => { const el = $('#anote'); if (el) el.textContent = t; };
 $('#vDl').onclick = async e => {
+  const sd = e.target.closest('[data-sd]'); if (sd) { if (sd.dataset.sd === 'play') sndPlay(csnd); else { await dlReady; try { await saveFile(`${csnd.split('/').pop()}.wav`, new Blob([sndBytes(csnd)], { type: 'audio/wav' })); anote(`${csnd.split('/').pop()}.wav 저장함`); } catch (err) { anote(MSG[err && err.code] || '저장하지 못했습니다'); } } return; }
   const kb = e.target.closest('[data-k]'); if (kb) { pxScale = +kb.dataset.k; renderDl(); renderLib(); renderHow(); return; }
   const b = e.target.closest('[data-dl]'); if (!b) return;
   const g = LIB[cur.g], k = g.px ? pxScale : 1, sfx = k > 1 ? `@${k}x` : '';
@@ -329,6 +337,7 @@ $('#vDl').onclick = async e => {
 };
 $('#aZip').onclick = async () => {
   await dlReady;
+  if (apack === 'sounds') return sndZip();
   const vis = visibleGroups(), k = pxScale, files = [], pre = 'game-assets/';
   const b = $('#aZip'), old = b.textContent; b.textContent = 'ZIP 만드는 중…';
   try {
@@ -420,3 +429,80 @@ $('#fxZip').onclick = async () => {
 
 $('#veng')?.remove();
 if (location.hash === '#assets') setMode('as');
+
+// ── 효과음: game-assets sounds/ (snd-data.js에 base64 WAV, 처음 열 때 불러옴) ──
+const SND_KO = { hit: '타격', hit_heavy: '묵직한 타격', crit: '치명타', slash: '베기', arrow_shoot: '화살 쏘기', arrow_hit: '화살 명중', magic_cast: '마법 시전', magic_hit: '마법 명중',
+  fireball: '화염구', explosion: '폭발', boss_roar: '보스 포효', break_wood: '나무 부서짐', break_pot: '항아리 깨짐', break_crystal: '수정 깨짐', door_open: '문 열기', door_locked: '잠긴 문',
+  unlock: '잠금 풀기', chest_open: '상자 열기', coin: '동전', key_pickup: '열쇠 줍기', portal: '포탈', lever: '레버', step: '발소리', dialog_blip: '대화 글자', level_up: '레벨 업', poison: '독', freeze: '얼음' };
+const sndKo = n => SND_KO[n] || '녹음 · ' + n.split('/').pop().replace(/_/g, ' ');
+let csnd = SND_LIST[0], pac = null, pplay = null;
+const PBUF = {};
+// WAV 머리에서 길이·형식 읽기
+function sndInfo(n) {
+  if (!window.SND_DATA) return null;
+  const b = sndBytes(n), v = new DataView(b.buffer), ch = v.getUint16(22, true), rate = v.getUint32(24, true), bits = v.getUint16(34, true);
+  return { ch, rate, bits, dur: (b.length - 44) / (rate * ch * bits / 8), kb: Math.round(b.length / 1024) };
+}
+async function sndBuf(n) {
+  await sndLoad(); pac = pac || new (window.AudioContext || window.webkitAudioContext)();
+  return PBUF[n] || (PBUF[n] = await pac.decodeAudioData(sndBytes(n).buffer));
+}
+async function sndPlay(n) {
+  try { const b = await sndBuf(n); if (pac.state === 'suspended') await pac.resume(); const s = pac.createBufferSource(); s.buffer = b; s.connect(pac.destination); s.start(); pplay = { n, t0: pac.currentTime, dur: b.duration }; }
+  catch (e) { anote('이 화면에서는 소리를 낼 수 없습니다'); }
+}
+function renderSndLib() {
+  const q = $('#aq').value.trim().toLowerCase(), list = SND_LIST.filter(n => !q || (n + ' ' + sndKo(n) + ' 효과음 소리').toLowerCase().includes(q));
+  $('#alt').textContent = '효과음'; $('#alc').textContent = list.length + '개';
+  const row = n => { const i = sndInfo(n); return `<button class="sr" data-s="${n}" aria-current="${csnd === n}"><b>▶</b><span>${esc(sndKo(n))}</span><i>${n.split('/').pop()}.wav${i ? ` · ${i.dur.toFixed(2)}초` : ''}</i></button>`; };
+  const synth = list.filter(n => !n.includes('/')), rec = list.filter(n => n.includes('/'));
+  $('#alist').innerHTML = (synth.length ? `<h4 class="ag2">합성 효과음 (레트로풍) <i>${synth.length}</i></h4><div class="slist">${synth.map(row).join('')}</div>` : '')
+    + (rec.length ? `<h4 class="ag2">실제 녹음 (Kenney CC0) <i>${rec.length}</i></h4><div class="slist">${rec.map(row).join('')}</div>` : '') || '<p class="none" style="padding:24px 16px">찾는 효과음이 없습니다</p>';
+  if (!window.SND_DATA) sndLoad().then(() => apack === 'sounds' && (renderSndLib(), renderView()), () => { $('#alc').textContent = '효과음을 읽지 못함'; });
+}
+const HOW_SND = {
+  unity: 'WAV를 Assets 폴더에 넣기\nLoad Type: Decompress On Load (짧은 효과음)\n재생: audioSource.PlayOneShot(clip, 볼륨);\n자주 나는 소리는 pitch를 0.9~1.1로 흔들면 덜 질림',
+  godot: 'WAV를 res://에 넣기 → 가져오기 설정에서 Loop 끔\nAudioStreamPlayer2D.stream = 소리; play()\n자주 나는 소리는 pitch_scale을 0.9~1.1로 흔들기',
+  unreal: 'WAV를 콘텐츠 브라우저에 끌어 놓으면 Sound Wave가 생김\n블루프린트: Play Sound 2D / Play Sound at Location\n여러 개를 번갈아 쓰려면 Sound Cue의 Random 노드',
+  web: "const ac = new AudioContext();\nconst buf = await ac.decodeAudioData(await (await fetch('hit.wav')).arrayBuffer());\nconst s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); s.start();",
+  phaser: "this.load.audio('hit', 'hit.wav');\nthis.sound.play('hit', { volume: 0.5, detune: Phaser.Math.Between(-100, 100) });",
+};
+function renderSndView() {
+  const n = csnd, i = sndInfo(n);
+  $('#vName').textContent = sndKo(n);
+  $('#vMeta').textContent = `효과음 · ${n.split('/').pop()}.wav` + (i ? ` · ${i.dur.toFixed(2)}초 · ${i.rate / 1000}kHz ${i.ch === 1 ? '모노' : '스테레오'} ${i.bits}비트 · ${i.kb}KB` : '');
+  $('#vDir').hidden = $('#vPlay').hidden = $('#vFps').parentNode.hidden = $('#vFrames').hidden = true;
+  $('#vDl').innerHTML = `<button class="b pri" data-sd="play">▶ 듣기 <kbd>Space</kbd></button><button class="b" data-sd="wav">WAV 받기</button><span class="pnote" id="anote"></span>`;
+  $('#vPal').innerHTML = ''; $('#vPalN').textContent = '';
+  $('#vTip').textContent = n.includes('/') ? 'Kenney가 녹음한 실제 소리입니다(CC0). 묶음 ZIP에 라이선스 파일이 같이 들어갑니다.'
+    : '코드로 합성한 레트로(8비트풍) 효과음입니다. game-assets의 tools/sfx.py로 다시 만들 수 있습니다. 모두 CC0.';
+  $('#vHow').textContent = `[${ENG[engine][0]}]\n` + HOW_SND[engine];
+  $('#vBadge').textContent = '';
+}
+// 파형: 칸마다 최소·최대, 재생 중이면 지나간 부분을 밝게
+function drawWave(now) {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(vcv.clientWidth * dpr), H = Math.round(vcv.clientHeight * dpr);
+  if (!W || !H) return; if (vcv.width !== W || vcv.height !== H) { vcv.width = W; vcv.height = H; }
+  vx.fillStyle = '#0f0f12'; vx.fillRect(0, 0, W, H);
+  const b = PBUF[csnd]; if (!b) { if (window.SND_DATA && !sndBuf.busy) { sndBuf.busy = true; sndBuf(csnd).catch(() => {}).finally(() => { sndBuf.busy = false; }); } return; }
+  const d = b.getChannelData(0), x0 = 24 * dpr, w = W - 48 * dpr, mid = H / 2, amp = H * 0.4, per = d.length / w;
+  const at = pplay && pplay.n === csnd ? (pac.currentTime - pplay.t0) / pplay.dur : -1;
+  vx.fillStyle = '#2a2d38'; vx.fillRect(x0, mid, w, 1);
+  for (let i = 0; i < w; i++) {
+    let lo = 0, hi = 0; for (let j = Math.floor(i * per), e = Math.floor((i + 1) * per); j < e; j++) { const s = d[j]; if (s < lo) lo = s; if (s > hi) hi = s; }
+    vx.fillStyle = at >= 0 && at <= 1 && i / w <= at ? '#ffe14d' : '#7aa2ff'; vx.fillRect(x0 + i, mid - hi * amp, 1, Math.max(1, (hi - lo) * amp));
+  }
+  vx.fillStyle = '#8b8f9c'; vx.font = `${11 * dpr}px ui-monospace,monospace`; vx.fillText(`${b.duration.toFixed(2)}s`, W - x0 - 40 * dpr, H - 10 * dpr);
+}
+async function sndZip() {
+  const b = $('#aZip'), old = b.textContent; b.textContent = 'ZIP 만드는 중…';
+  try {
+    await sndLoad();
+    const q = $('#aq').value.trim().toLowerCase(), list = SND_LIST.filter(n => !q || (n + ' ' + sndKo(n)).toLowerCase().includes(q)), pre = 'game-assets-sounds/';
+    const files = list.map(n => ({ name: `${pre}sounds/${n}.wav`, data: sndBytes(n) }));
+    if (list.some(n => n.startsWith('kenney/')) && SND_KENNEY_LICENSE) files.push({ name: `${pre}sounds/kenney/LICENSE.txt`, data: enc.encode(SND_KENNEY_LICENSE) });
+    files.push({ name: pre + 'README.md', data: enc.encode(`# 게임 효과음 (game-assets)\n\n출처: https://github.com/psy88620/game-assets\n라이선스: CC0 1.0. 상업용을 포함해 어디에 써도 되고 출처 표기도 필요 없습니다.\n\n- sounds/*.wav: 코드로 합성한 레트로풍 효과음 (44.1kHz 모노 16비트)\n- sounds/kenney/: Kenney(kenney.nl)의 실제 녹음, CC0\n\n들어 있는 것: ${list.length}개\n${list.map(n => `- ${n}.wav: ${sndKo(n)}`).join('\n')}\n`) });
+    await saveFile('game-assets-sounds.zip', zip(files)); b.textContent = `저장함 (${list.length}개)`;
+  } catch (err) { b.textContent = MSG[err && err.code] || '저장하지 못했습니다'; }
+  setTimeout(() => b.textContent = old, 2200);
+}

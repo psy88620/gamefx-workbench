@@ -15,9 +15,9 @@ PREFAB.push(
   ['독 늪', ['#########', '#ppp..pp#', '#p..x..p#', '#pp.v.pp#', '#########']],
   ['보물 창고', ['#########', '#t.g.c.t#', '#.......#', '#b.....b#', '#########']],
   ['출구방', ['#######', '#..o..#', '#.....#', '#l.>..#', '#######']]);
-let grid, rooms, t = 0, reveal = 0, mode = null, genPx = false;
+let grid, rooms, t = 0, reveal = 0, mode = null, genPx = false, heard = 0, rang = new Set();
 function gen() {
-  grid = Array.from({ length: GH }, () => Array(GW).fill(' ')); rooms = []; reveal = 0; genPx = pxOn();
+  grid = Array.from({ length: GH }, () => Array(GW).fill(' ')); rooms = []; reveal = 0; genPx = pxOn(); heard = 0; rang = new Set();
   mode = val('prefabroom') ? 'prefab' : 'random';
   for (let k = 0; k < 40 && rooms.length < 6; k++) {
     let w, h, tpl = null, name = '';
@@ -44,6 +44,7 @@ function corridor(a, b) {
   while (x !== b.cx) { dig(x, y); x += Math.sign(b.cx - x); }
   while (y !== b.cy) { dig(x, y); y += Math.sign(b.cy - y); }
 }
+const SND_OF = { d: 'door_open', k: 'door_locked', o: 'portal', l: 'lever', x: 'arrow_shoot', c: 'chest_open', g: 'coin', p: 'poison', b: 'kenney/chop', '>': 'step' };
 const TILE = { '#': 'tl_wall', '.': 'tl_floor', '=': 'tl_corr', d: 'tl_corr', k: 'tl_corr', c: 'tl_floor', v: 'tl_floor', g: 'tl_floor', b: 'tl_floor', o: 'tl_floor', l: 'tl_floor', '>': 'tl_floor', x: 'tl_floor', t: 'tl_brazier', s: 'tl_spike', w: 'tl_water' };
 const PAL = { '#': '#3a4bb8', '.': '#1d2668', '=': '#2a3478', d: '#2a3478', k: '#c99a00', c: '#1d2668', v: '#1d2668', g: '#1d2668', b: '#1d2668', o: '#7a3ec0', l: '#1d2668', '>': '#11163a', x: '#1d2668', t: '#1d2668', s: '#1d2668', w: '#2b6fd6', L: '#e8524a', p: '#2f8a3a' };
 // 도트: 물은 물가 오토타일(가운데는 출렁이는 물), 횃불·상자·문은 32px 사물을 칸 밑에 세워 그림
@@ -54,6 +55,13 @@ function shoreTile(x, y) {
 }
 function step(dt) {
   t += dt; reveal += dt * 90;
+  // 드러나는 칸에 장치가 있으면 종류마다 한 번씩 소리
+  let n = 0;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const c = grid[y][x]; if (c === ' ') continue; if (n++ > reveal * 4) break; if (n <= heard) continue;
+    heard = n; const s = SND_OF[c]; if (!s || rang.has(c)) continue; rang.add(c); snd(s, 0.35);
+    if (c === 'k') { setTimeout(() => snd('key_pickup', 0.35), 700); setTimeout(() => snd('unlock', 0.4), 1300); }   // 열쇠를 줍고 문을 엶
+  }
   if (t > 4.2 || genPx !== pxOn() || mode !== (val('prefabroom') ? 'prefab' : 'random')) { t = 0; gen(); }
 }
 function draw() {

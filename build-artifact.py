@@ -36,6 +36,7 @@ def main() -> int:
             copy(f"fxlib/{f.name}")
     copy("px/LICENSE.txt")
     copy("px/palette.hex")
+    copy("snd-data.js")
 
     # 팩마다 아틀라스: 가장 큰 그림 크기의 칸을 정사각형에 가깝게 늘어놓음
     sheets, total = [], 0

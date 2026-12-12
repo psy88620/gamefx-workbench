@@ -201,6 +201,22 @@ function audioOn() {
   const len = ac.sampleRate * 1.6, ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < len; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
   verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.55; verb.connect(vg); vg.connect(ac.destination);
+  sndLoad().then(() => Object.keys(SND_DATA).forEach(n => ac.decodeAudioData(sndBytes(n).buffer).then(b => { SNDBUF[n] = b; }, () => {}))).catch(() => {});   // 못 읽으면 합성음으로
+}
+// 효과음 파일(game-assets sounds/, snd-data.js에 base64로): 처음 필요할 때 한 번 불러옴
+let sndP = null;
+const sndLoad = () => sndP || (sndP = new Promise((ok, no) => {
+  if (window.SND_DATA) return ok();
+  const s = document.createElement('script'); s.src = 'snd-data.js'; s.onload = ok; s.onerror = () => { sndP = null; no(new Error('효과음을 읽지 못함')); }; document.head.appendChild(s);
+}));
+const sndBytes = n => Uint8Array.from(atob(SND_DATA[n]), c => c.charCodeAt(0));
+const SNDBUF = {}, sndLast = {};
+// 파일 소리 재생. 아직 못 읽었으면 false를 돌려줘서 부른 쪽이 합성음으로 대신함
+function snd(n, vol = 0.5, rate = 1) {
+  const b = SNDBUF[n]; if (!live() || !b) return false;
+  const t = ac.currentTime; if (t - (sndLast[n] || -1) < 0.04) return true; sndLast[n] = t;   // 같은 소리가 한 프레임에 겹치면 하나만
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol;
+  s.connect(g); g.connect(ac.destination); if (val('reverb')) g.connect(verb); s.start(); return true;
 }
 const live = () => ac && ac.state === 'running';
 function env(node, peak, dur) {
@@ -219,11 +235,11 @@ function hiss(freq, dur, vol, detune) {
 function sfxHit(combo, crit) {
   if (!live()) return;
   const cents = val('combopitch') ? Math.min(12, combo) * 100 : 0;
-  if (val('sfxhit')) { const v = on.sfxhit / 100 * 0.6; hiss(crit ? 3200 : 2200, 0.12, v, cents); const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.07); o.detune.value = cents; env(o, v * 0.5, 0.08); o.start(); o.stop(t + 0.1); }
+  if (val('sfxhit')) { const v = on.sfxhit / 100 * 0.6; if (snd(crit ? 'crit' : 'hit', v * 1.3, 2 ** (cents / 1200))) { /* 파일 소리 */ } else { hiss(crit ? 3200 : 2200, 0.12, v, cents); const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.07); o.detune.value = cents; env(o, v * 0.5, 0.08); o.start(); o.stop(t + 0.1); } }
   if (val('sfxbass')) tone(120, 42, 0.22, on.sfxbass / 100 * 0.9);
   if (val('duck')) { const t = ac.currentTime; drone.gain.cancelScheduledValues(t); drone.gain.setValueAtTime(0.012, t); drone.gain.linearRampToValueAtTime(0.05, t + 0.35); }
 }
-const sfxCoin = i => { const f = 1320 * (val('combopitch') ? 1 + (i % 6) * 0.06 : 1); tone(f, f, 0.08, 0.06, 'square'); };
+const sfxCoin = i => { const k = val('combopitch') ? 1 + (i % 6) * 0.06 : 1; if (!snd('coin', 0.18, k)) tone(1320 * k, 1320 * k, 0.08, 0.06, 'square'); };
 
 // 전투 강도 음악: 강도 0~1에 따라 박자마다 킥·하이햇·베이스 층을 더함
 let beatT = 0, beatN = 0;

@@ -84,7 +84,7 @@ function stepTalk(dt) {
   const k = talk; k.t += dt;
   if (k.t > k.dur) { talk = null; talkT = 2.5; return; }
   const n = Math.min(k.s.length, Math.floor(k.t * CPS));
-  if (k.kind === 'box' && n !== k.n) { k.n = n; if (n % 2 === 0 && k.s[n - 1] !== ' ') tone(620 + (n % 4) * 40, 620 + (n % 4) * 40, 0.03, 0.035, 'square'); }   // 글자 소리
+  if (k.kind === 'box' && n !== k.n) { k.n = n; if (n % 2 === 0 && k.s[n - 1] !== ' ') snd('dialog_blip', 0.12, 1 + (n % 4) * 0.05) || tone(620 + (n % 4) * 40, 620 + (n % 4) * 40, 0.03, 0.035, 'square'); }   // 글자 소리
 }
 function drawTalk() {
   const k = talk, shown = k.s.slice(0, Math.floor(k.t * CPS));

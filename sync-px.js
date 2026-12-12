@@ -26,6 +26,13 @@ if (pal.join() !== PX_PAL.join()) { console.error('팔레트가 달라졌습니�
 fs.copyFileSync(path.join(src, 'LICENSE'), path.join(out, 'LICENSE.txt'));
 fs.copyFileSync(path.join(src, 'palette.hex'), path.join(out, 'palette.hex'));
 fs.writeFileSync(path.join(__dirname, 'px-packs.js'),
-  `/* 자동 생성: node sync-px.js. game-assets(CC0)의 팩 목록. 파일은 px/<경로>.png */\nvar PX_PACKS = ${JSON.stringify(packs)};\n`);
-console.log(bad ? `문제 ${bad}개` : `${n}장 복사함 → ${out}`);
+  `/* 자동 생성: node sync-px.js. game-assets(CC0)의 팩 목록. 파일은 px/<경로>.png */\nvar PX_PACKS = ${JSON.stringify(packs)};\nvar SND_LIST = ${JSON.stringify(fs.readdirSync(path.join(src, 'sounds'), { recursive: true }).map(f => f.replace(/\\/g, '/')).filter(f => f.endsWith('.wav')).map(f => f.slice(0, -4)).sort((a, b) => a.includes('/') - b.includes('/') || a.localeCompare(b)))};\n`);
+// 효과음: sounds/**/*.wav를 base64로 snd-data.js에 담음(file://·아티팩트에서도 읽히게). 소리를 켤 때 따로 불러옴
+const sdir = path.join(src, 'sounds'), snd = {};
+const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name);
+  if (e.isDirectory()) walk(p); else if (e.name.endsWith('.wav')) snd[path.relative(sdir, p).replace(/\\/g, '/').replace(/\.wav$/, '')] = fs.readFileSync(p).toString('base64'); });
+walk(sdir);
+const klic = path.join(sdir, 'kenney', 'LICENSE.txt');
+fs.writeFileSync(path.join(__dirname, 'snd-data.js'), `/* 자동 생성: node sync-px.js. game-assets 효과음(WAV, base64) */\nvar SND_DATA = ${JSON.stringify(snd)};\nvar SND_KENNEY_LICENSE = ${JSON.stringify(fs.existsSync(klic) ? fs.readFileSync(klic, 'utf8') : '')};\n`);
+console.log(bad ? `문제 ${bad}개` : `${n}장 복사함 → ${out}, 효과음 ${Object.keys(snd).length}개 → snd-data.js`);
 process.exit(bad ? 1 : 0);

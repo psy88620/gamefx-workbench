@@ -32,7 +32,7 @@ function hit() {
   if (val('elemreact') || val('cleanse')) {
     const el = K.elem; K.elem = el === 'fire' ? 'ice' : 'fire';
     if (D.st && D.st.el !== el && val('elemreact')) { dmg += 12; boom = true; D.st = null; say('증기 폭발', DX, 132, '#ffffff'); for (let i = 0; i < 14; i++) puffs.push({ x: DX + rnd(-30, 30), y: 262 + D.ay + rnd(-30, 20), vx: rnd(-120, 120), vy: rnd(-160, -40), r: rnd(10, 18), t: 0, life: rnd(0.5, 0.9), c: 'rgba(255,255,255,' }); }
-    else D.st = { el, t: 2.2 };
+    else { D.st = { el, t: 2.2 }; snd(el === 'ice' ? 'freeze' : 'fireball', 0.25, 1.4); }
   }
   D.hp = Math.max(0, D.hp - dmg); D.lagT = val('hpbar') ? on.hpbar / 1000 : 0;
   const killing = D.hp === 0;
@@ -63,7 +63,7 @@ function hit() {
   PFX.add(crit ? 'effects/critical_hit_8f/critical_hit_8f' : 'effects/hit_spark_8f/hit_spark_8f', 8, hx, hy, crit ? 176 : 120, 22);
   sfxHit(comboN, crit);
   if (killing) {
-    D.dead = 0.0001; pips = 0; D.st = null;
+    D.dead = 0.0001; pips = 0; D.st = null; snd('break_wood', 0.6);
     if (val('killcam')) { kill = 0.7; slowT = 0; }
     if (val('chest')) chest = { x: DX + D.x, y: 160, vy: 0, ph: 'fall', t: 0 };
     else if (val('coinburst')) burstCoins(DX, 262, on.coinburst);
@@ -77,7 +77,7 @@ function parry() {
   say('패리', 430, 150, '#ffe14d'); rings.push({ x: 430, y: 250, max: 140, t: 0, c: '255,225,77' });
   if (val('distort')) dists.push({ x: 430, y: 250, t: 0 });
   for (let i = 0; i < 22; i++) { const a = rnd(0, 6.3), sp = rnd(300, 900); P.push({ x: 430, y: 250, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.2, 0.35), t: 0 }); }
-  tone(2400, 2300, 0.5, 0.25, 'triangle'); tone(3600, 3500, 0.35, 0.12, 'sine');
+  tone(2400, 2300, 0.5, 0.25, 'triangle'); tone(3600, 3500, 0.35, 0.12, 'sine'); snd('hit_heavy', 0.35, 1.3);
 }
 
 // 걷기 동선: 돌아서서 세 걸음 물러났다가 다시 돌아와 원위치
@@ -97,7 +97,7 @@ function stepWalk(g) {
     if (c > w.next - (seg[3] < 0 ? 0 : 3) && c <= 3) {
       w.next = (seg[3] < 0 ? 0 : 3) + c;
       const fx = K.x + K.wx;
-      if (val('stepsync')) { dust(fx, GY, 4, -seg[3]); hiss(500, 0.05, 0.25); }
+      if (val('stepsync')) { dust(fx, GY, 4, -seg[3]); snd('step', 0.35) || hiss(500, 0.05, 0.25); }
       else steps.push({ t: rnd(0.06, 0.15) });
     }
   }
@@ -109,7 +109,7 @@ function step(dt) {
   radialT -= dt; invT -= dt; whiteT -= dt; ignoreT -= dt;
   if (comboT > 0) comboT -= dt; comboP *= Math.exp(-9 * dt); goldP *= Math.exp(-9 * dt);
   music(dt, comboT > 0 ? Math.min(1, comboN / 8) : 0);
-  steps = steps.filter(s => (s.t -= dt) > 0 || (hiss(500, 0.05, 0.25), false));
+  steps = steps.filter(s => (s.t -= dt) > 0 || (snd('step', 0.35) || hiss(500, 0.05, 0.25), false));
   let g;
   if (freeze > 0) { freeze -= dt; g = 0; }
   else { let s = 1; if (kill > 0) { kill -= dt; s = 0.2; } else if (slowT > 0) { slowT -= dt; s = slowS; } g = dt * s; }
@@ -118,7 +118,7 @@ function step(dt) {
   const A = val('anti') ? on.anti / 100 : 0, SQ = val('squash') ? on.squash / 100 : 0, FO = val('follow') ? on.follow / 100 : 0;
   if (D.ctr) { K.ph = 'idle'; K.a += (-1.5 - K.a) * Math.min(1, 14 * g); K.lean *= Math.exp(-8 * g); }
   else if (K.ph === 'idle') { K.a += (-1 - K.a) * Math.min(1, 10 * g); K.lean *= Math.exp(-8 * g); K.sx += (1 - K.sx) * Math.min(1, 12 * g); if (!K.walk) K.sy += (1 - K.sy) * Math.min(1, 12 * g); }
-  else if (K.ph === 'wind') { const d = 0.06 + 0.16 * A, u = Math.min(1, K.t / d); K.a = -1 - 1.4 * u * Math.max(0.2, A); K.lean = -0.25 * A * u; K.sx = 1 + 0.12 * SQ * u; K.sy = 1 - 0.12 * SQ * u; if (u >= 1) { K.ph = 'swing'; K.t = 0; K.from = K.a; } }
+  else if (K.ph === 'wind') { const d = 0.06 + 0.16 * A, u = Math.min(1, K.t / d); K.a = -1 - 1.4 * u * Math.max(0.2, A); K.lean = -0.25 * A * u; K.sx = 1 + 0.12 * SQ * u; K.sy = 1 - 0.12 * SQ * u; if (u >= 1) { K.ph = 'swing'; K.t = 0; K.from = K.a; snd('slash', 0.3); } }
   else if (K.ph === 'swing') { const u = Math.min(1, K.t / 0.07); K.a = K.from + (0.7 - K.from) * ease3(u); K.lean = 0.2; K.sx = 1 - 0.1 * SQ; K.sy = 1 + 0.12 * SQ; if (val('trail')) { K.ghosts.push(K.a); if (K.ghosts.length > on.trail) K.ghosts.shift(); } if (u >= 1) { K.ph = 'follow'; K.t = 0; hit(); } }
   else if (K.ph === 'follow') { const u = Math.min(1, K.t / 0.28); K.a = 0.7 + 0.6 * FO * Math.sin(u * Math.PI) * (1 - u * 0.4); K.lean = 0.2 + 0.15 * FO * Math.sin(u * Math.PI); if (queued && u > 0.5 && !D.dead) { queued = false; start(); } else if (u >= 1) { K.ph = 'rec'; K.t = 0; } }
   else if (K.ph === 'rec') { if (queued && !D.dead) { queued = false; start(); } else if (K.t > 0.25) K.ph = 'idle'; }
@@ -131,7 +131,7 @@ function step(dt) {
   D.x += D.v * g; D.v *= Math.exp(-14 * g); if (Math.abs(D.v) < 20) D.x += (0 - D.x) * Math.min(1, 3 * g);
   if (val('wallsplat') && DX + D.x + 40 > wallX() && D.v > 0) {
     D.x = wallX() - DX - 40; D.v = -D.v * 0.35; D.sx = 0.55; D.svx = 0; freeze = Math.max(freeze, 0.06);
-    trauma = Math.min(1, trauma + 0.15); dust(wallX(), 280 + D.ay, 8, -1); tone(90, 40, 0.15, 0.5);
+    trauma = Math.min(1, trauma + 0.15); dust(wallX(), 280 + D.ay, 8, -1); snd('hit_heavy', 0.6) || tone(90, 40, 0.15, 0.5);
   }
   if (D.ay < 0 || D.avy < 0) { D.avy += 1400 * (val('juggle') ? 0.45 : 1) * g; D.ay += D.avy * g; if (D.ay >= 0) { D.ay = 0; D.avy = 0; dust(DX + D.x, GY, 6); D.sx = 1.25; } }
   D.flash -= dt; D.hitT = (D.hitT || 0) - dt;
@@ -146,9 +146,9 @@ function step(dt) {
   // 상자
   if (chest) {
     chest.t += g;
-    if (chest.ph === 'fall') { chest.vy += 1800 * g; chest.y += chest.vy * g; if (chest.y >= GY) { chest.y = GY; chest.ph = 'shake'; chest.t = 0; dust(chest.x, GY, 6); tone(110, 60, 0.12, 0.4); } }
+    if (chest.ph === 'fall') { chest.vy += 1800 * g; chest.y += chest.vy * g; if (chest.y >= GY) { chest.y = GY; chest.ph = 'shake'; chest.t = 0; dust(chest.x, GY, 6); snd('kenney/impactWood_heavy_000', 0.5) || tone(110, 60, 0.12, 0.4); } }
     else if (chest.ph === 'shake' && chest.t > 0.55) { chest.ph = 'glow'; chest.t = 0; tone(600, 1200, 0.45, 0.08, 'triangle'); }
-    else if (chest.ph === 'glow' && chest.t > 0.45) { chest.ph = 'open'; chest.t = 0; burstCoins(chest.x, GY - 30, val('coinburst') ? on.coinburst : 8); tone(880, 1760, 0.2, 0.15, 'square'); }
+    else if (chest.ph === 'glow' && chest.t > 0.45) { chest.ph = 'open'; chest.t = 0; burstCoins(chest.x, GY - 30, val('coinburst') ? on.coinburst : 8); snd('chest_open', 0.6) || tone(880, 1760, 0.2, 0.15, 'square'); }
     else if (chest.ph === 'open' && chest.t > 1.6) chest = null;
   }
   // 입자

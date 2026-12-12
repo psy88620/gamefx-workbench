@@ -28,7 +28,7 @@ function move() {
 function clear() {
   const m = find(); if (!m.length) return false;
   m.forEach(([x, y]) => { pops.push({ x: OX + x * S + S / 2, y: OY + y * S + S / 2, c: COL[g[x][y].c], t: 0 }); g[x][y].c = -1; });
-  score += m.length * 10; tone(700 + m.length * 60, 900 + m.length * 60, 0.1, 0.08, 'triangle');
+  score += m.length * 10; snd('break_crystal', 0.3, 1 + (m.length - 3) * 0.06) || tone(700 + m.length * 60, 900 + m.length * 60, 0.1, 0.08, 'triangle');
   // 남은 칸은 내려온 거리만큼 위에서 출발, 새 칸은 판 위에서 떨어짐
   for (let x = 0; x < CW; x++) {
     const col = g[x].map((c, y) => ({ ...c, y })).filter(c => c.c >= 0), n = CH - col.length;
