@@ -1,8 +1,8 @@
 # fxlib: 게임 연출 코드 모음
 
-작업대 무대에서 실제로 돌아가는 연출 62개의 구현을 하나씩 떼어 낸 코드입니다. 파일 하나가 연출 하나이고, 다른 파일이나 외부 라이브러리를 쓰지 않습니다. 숫자·곡선·시간은 작업대 장면 코드(`scene-arena.js`, `scene-horde.js`, `scene-puzzle.js`, `scene-rooms.js`, `core.js`)와 같습니다. 작업대와 다르게 만든 곳은 각 파일 머리 주석에 `차이:`로 적어 두었습니다.
+작업대 무대에서 실제로 돌아가는 연출 72개의 구현을 하나씩 떼어 낸 코드입니다. 파일 하나가 연출 하나이고, 다른 파일이나 외부 라이브러리를 쓰지 않습니다. 숫자·곡선·시간은 작업대 장면 코드(`scene-arena.js`, `scene-horde.js`, `scene-puzzle.js`, `scene-rooms.js`, `scene-village.js`, `scene-runner.js`, `core.js`)와 같습니다. 작업대와 다르게 만든 곳은 각 파일 머리 주석에 `차이:`로 적어 두었습니다.
 
-- `<id>.js`: 연출 모듈 62개. 전역 이름은 `FX_<id>`
+- `<id>.js`: 연출 모듈 72개. 전역 이름은 `FX_<id>`
 - `index.json`: 모듈 목록(id, 이름, 파일, 필요한 것, 파라미터 범위)
 - `test.js`: `node fxlib/test.js`로 모든 모듈 점검
 
@@ -95,7 +95,7 @@ var FX_shake = require('./fxlib/shake.js');
 
 **Unreal (C++/블루프린트).** 모듈 하나를 `UActorComponent` 하나로, `defaults`는 `UPROPERTY(EditAnywhere)`로 둡니다. `update(dt)`는 `TickComponent`에서 부릅니다. 히트스톱은 `UGameplayStatics::SetGlobalTimeDilation`이나 액터별 `CustomTimeDilation`으로, 흔들림은 `UCameraShakeBase`(Perlin noise 패턴), 킥·줌은 카메라 매니저의 오프셋과 FOV로 옮깁니다. 흰 번쩍임은 다이나믹 머티리얼 인스턴스의 스칼라 파라미터, 불꽃·코인·먼지는 Niagara, 방사 블러·굴절·초점 이동은 Post Process Material, HUD 연출(데미지 숫자, 피격 방향, 경험치 바)은 UMG로 옮깁니다. 소리는 MetaSounds로 같은 합성 그래프(오실레이터와 엔벌로프, 잡음과 밴드패스)를 만들면 그대로 재현됩니다.
 
-## 모듈 목록 (62개)
+## 모듈 목록 (72개)
 
 | id | 한국어 이름 | 파일 | 작업대 장면 | 파라미터(기본, 범위) | 필요한 것 |
 |-|-|-|-|-|-|
@@ -161,3 +161,13 @@ var FX_shake = require('./fxlib/shake.js');
 | `rewind` | 되감기 | [rewind.js](rewind.js) | 퍼즐 | 켜기/끄기 | 복사 가능한 게임 상태, 상태 복원 함수, 2D 캔버스, Web Audio(선택) |
 | `lastmove` | 마지막 수 경고 | [lastmove.js](lastmove.js) | 퍼즐 | 켜기/끄기 | 남은 수, 판 사각형, 2D 캔버스 |
 | `prefabroom` | 손으로 만든 방 조합 | [prefabroom.js](prefabroom.js) | 방 생성 | 켜기/끄기 | 방 조각(문자열 줄), 타일 그리기(또는 2D 캔버스), (선택) 시드 난수 |
+| `telegraph` | 공격 예고 | [telegraph.js](telegraph.js) | 무리 전투 | 켜기/끄기 | 공격 실행 콜백, 2D 캔버스(바닥), 게임 dt |
+| `bgm` | 배경음악 루프 | [bgm.js](bgm.js) | 모든 장면 | 음량 60% (10~100) | Web Audio AudioContext, 곡 AudioBuffer 목록(이름 → 버퍼) |
+| `rain` | 비 | [rain.js](rain.js) | 마을 | 켜기/끄기 | 2D 캔버스(화면 위), 게임 dt, 화면 크기 |
+| `snow` | 눈 | [snow.js](snow.js) | 마을 | 켜기/끄기 | 2D 캔버스(화면 위), 게임 dt, 화면 크기 |
+| `fog` | 안개 | [fog.js](fog.js) | 마을 | 켜기/끄기 | 2D 캔버스(화면 위), 게임 dt, 화면 크기 |
+| `parallax` | 패럴랙스 | [parallax.js](parallax.js) | 달리기 | 켜기/끄기 | 배경 그림 겹(먼 것부터), 카메라 스크롤 x, 2D 캔버스 |
+| `coyote` | 코요테 타임 | [coyote.js](coyote.js) | 달리기 | 켜기/끄기 | 땅에 닿았는지(매 프레임), 점프 함수, 게임 dt |
+| `buffer` | 점프 선입력 | [buffer.js](buffer.js) | 달리기 | 켜기/끄기 | 점프 입력, 땅에 닿았는지, 게임 dt |
+| `varjump` | 가변 점프 | [varjump.js](varjump.js) | 달리기 | 켜기/끄기 | 점프 버튼이 눌려 있는지, 세로 속도, 게임 dt |
+| `landdust` | 점프·착지 먼지 | [landdust.js](landdust.js) | 달리기 | 켜기/끄기 | 점프·착지 순간, 발 위치, 2D 캔버스, 게임 dt |

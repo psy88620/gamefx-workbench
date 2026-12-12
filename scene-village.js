@@ -95,7 +95,9 @@ function drawTalk() {
       if (pxPanel(x, y, w, 30, 'ui/dialog/bubble')) { sprPx('ui/dialog/bubble_tail', Math.round(k.p.x), y + 45, 32); ctx.fillStyle = '#1a1420'; ctx.fillText(shown, x + 10, y + 20); }
     }
   } else {
-    const bx = 168, by = VH - 100, bw = 616, bh = 88, por = pxi(`portraits/${k.who}/${k.who}_${k.face}`);
+    // 초상화: 글자가 찍히는 동안 입을 여닫고(_talk), 다 찍힌 뒤엔 3초마다 눈을 깜박임(_blink, 0.12초)
+    const typing = shown.length < k.s.length, mouth = typing && Math.floor(shown.length / 2) % 2 === 1, blink = !typing && k.t % 3 > 2.88;
+    const bx = 168, by = VH - 100, bw = 616, bh = 88, por = pxi(`portraits/${k.who}/${k.who}_${mouth ? 'talk' : blink ? 'blink' : k.face}`) || pxi(`portraits/${k.who}/${k.who}_${k.face}`);
     ctx.fillStyle = '#1d2b6e'; ctx.fillRect(20, VH - 148, 128, 128); if (por) ctx.drawImage(por, 20, VH - 148, 128, 128);
     pxPanel(16, VH - 152, 136, 136, 'ui/dialog/portrait_frame');
     if (pxPanel(bx, by, bw, bh, 'ui/dialog/dialog_box')) {
@@ -107,8 +109,37 @@ function drawTalk() {
   }
   ctx.globalAlpha = 1;
 }
+// 날씨: 봄 꽃잎·여름 비·가을 낙엽·겨울 눈, 밤엔 반딧불, 저녁엔 안개. 비·눈·안개는 연출 목록의 rain·snow·fog로 켜고 끔
+let flakes = [], splash = [];
+const seasonNow = () => SEASON[Math.floor(t / 6) % 4];
+function stepWeather(dt) {
+  const s = seasonNow(), fall = s === 'spring' ? 'petal' : s === 'autumn' ? 'leaf' : null;
+  if (fall && flakes.filter(f => f.k !== 'firefly').length < 36 && Math.random() < dt * 10) flakes.push({ k: fall, x: rnd(-40, VW), y: -10, vx: rnd(14, 40), vy: rnd(28, 52), ph: rnd(0, 6) });
+  if (night() && s !== 'winter' && flakes.filter(f => f.k === 'firefly').length < 14) flakes.push({ k: 'firefly', x: rnd(0, VW), y: rnd(60, VH - 20), vx: 0, vy: 0, ph: rnd(0, 6) });
+  flakes = flakes.filter(f => {
+    f.ph += dt;
+    if (f.k === 'firefly') { f.x += Math.cos(f.ph * 0.9) * 14 * dt; f.y += Math.sin(f.ph * 1.3) * 10 * dt; return night(); }
+    f.x += (f.vx + Math.sin(f.ph * 2) * 24) * dt; f.y += f.vy * dt; return f.y < VH + 10 && (f.k === fall || f.y > 0);
+  });
+  if (s === 'summer' && val('rain') && Math.random() < dt * 30) splash.push({ x: rnd(0, VW), y: rnd(40, VH), t: 0 });
+  splash = splash.filter(p => (p.t += dt) < 0.25);
+}
+// 32px 이어 붙는 타일(비·눈)·64×32 안개를 화면 전체에 깔고 시간에 따라 흘림
+function tileOver(rel, ox, oy, alpha) {
+  const im = pxi(rel); if (!im) return; ctx.globalAlpha = alpha;
+  const w = im.width, h = im.height, x0 = ((ox % w) + w) % w - w, y0 = ((oy % h) + h) % h - h;
+  for (let y = y0; y < VH; y += h) for (let x = x0; x < VW; x += w) ctx.drawImage(im, Math.round(x), Math.round(y));
+  ctx.globalAlpha = 1;
+}
+function drawWeather() {
+  const s = seasonNow(), f4 = n => 1 + Math.floor(t * n) % 4;
+  if (tod === 1 && val('fog')) tileOver(`effects/weather_fog/weather_fog_${f4(2)}`, t * 12, 0, 0.45);
+  flakes.forEach(f => { const im = pxi(`effects/weather_${f.k}/weather_${f.k}_${1 + Math.floor(f.ph * (f.k === 'firefly' ? 5 : 6)) % 4}`); if (im) ctx.drawImage(im, Math.round(f.x - 8), Math.round(f.y - 8)); });
+  if (s === 'summer' && val('rain')) { tileOver(`effects/weather_rain/weather_rain_${f4(12)}`, -t * 40, t * 260, 0.8); splash.forEach(p => { const im = pxi(`effects/weather_splash/weather_splash_${1 + Math.min(3, Math.floor(p.t / 0.25 * 4))}`); if (im) ctx.drawImage(im, Math.round(p.x - 8), Math.round(p.y - 8)); }); }
+  if (s === 'winter' && val('snow')) { tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, Math.sin(t) * 10, t * 40, 0.9); tileOver(`effects/weather_snow/weather_snow_${f4(4)}`, 13 + t * 8, 16 + t * 64, 0.6); }
+}
 function step(dt) {
-  t += dt; todT += dt; stepTalk(dt);
+  t += dt; todT += dt; stepTalk(dt); stepWeather(dt); bgm('town');
   if (auto && todT > 12) { tod = (tod + 1) % 3; todT = 0; }
   for (const p of people) {
     if (p.emo && (p.emo.t += dt) > 1.8) p.emo = null;
@@ -153,7 +184,7 @@ function draw() {
   const list = [];
   B.forEach(([n, g, x, by]) => list.push([by, () => { const im = night() ? pxi(`buildings/${g}_night/${n}_night`) : img(`buildings/${g}/${n}`); if (im) ctx.drawImage(im, x, by - 64); }]));
   P.forEach(([rel, x, by]) => list.push([by, () => { const im = img(rel); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
-  const season = SEASON[Math.floor(t / 6) % 4];
+  const season = seasonNow();
   TREES.forEach(([x, by]) => list.push([by, () => { const im = img('objects/tree_seasons/tree_' + season); if (im) ctx.drawImage(im, x - 16, by - 32); }]));
   // 가로등: 저녁에 켜지기 시작(1→4), 밤에는 켜진 채 깜박
   const lampRel = tod === 0 ? 'objects/town/lamp_post' : `objects/lamp_light/lamp_light_${tod === 1 ? 1 + Math.min(3, Math.floor(todT * 2)) : 3 + Math.floor(t * 3) % 2}`;
@@ -177,6 +208,7 @@ function draw() {
     const k = p.emo.t < 0.15 ? 0.5 + p.emo.t / 0.3 : 1, s = Math.round(32 * k), bob = Math.round(Math.sin(p.emo.t * 6) * 1.5);
     ctx.drawImage(im, Math.round(p.x - s / 2), Math.round(p.y - 44 - s / 2 + bob), s, s);
   }
+  drawWeather();
   if (talk) drawTalk();
   ctx.imageSmoothingEnabled = true;
   const name = ['낮', '저녁', '밤'][tod];

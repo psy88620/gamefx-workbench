@@ -1,5 +1,5 @@
 /* fxlib 점검: node fxlib/test.js
- * 1) 무대 연출 62개(data.js LIVE) 모두 파일이 있고, <script>처럼 읽었을 때 전역 FX_<id>가 생기는지
+ * 1) 무대 연출 72개(data.js LIVE) 모두 파일이 있고, <script>처럼 읽었을 때 전역 FX_<id>가 생기는지
  * 2) require로 읽은 export가 같은 id·defaults·create를 갖는지, LIVE 기본값과 defaults가 맞는지
  * 3) 가짜 캔버스 ctx·가짜 AudioContext로 create → trigger → update(1/60) 여러 번 → draw 가 오류 없이 도는지
  * 4) 몇몇 연출은 값까지 확인(히트스톱 정지, 스틱 곡선, 공간 해시, 방 생성 등)
@@ -49,6 +49,24 @@ function run(n, fn) { for (var i = 0; i < n; i++) fn(i); }
 
 // ── 연출별 추가 확인 ──
 var SPECIAL = {
+  coyote: function (M) {
+    var c = M.create(); c.update(DT, true); run(3, function () { c.update(DT, false); });
+    check(c.canJump(), '땅을 벗어나 0.05초는 점프 됨'); run(6, function () { c.update(DT, false); }); check(!c.canJump(), '0.15초 뒤엔 안 됨');
+    c.update(DT, true); c.trigger(); c.update(DT, false); check(!c.canJump(), '점프로 뜬 건 코요테 아님');
+  },
+  buffer: function (M) {
+    var b = M.create(); b.trigger(); run(5, function () { check(!b.update(DT, false), '공중에선 안 나감'); });
+    check(b.update(DT, true), '0.1초 전 입력은 착지하자마자 나감');
+    b.trigger(); run(12, function () { b.update(DT, false); }); check(!b.update(DT, true), '0.2초 전 입력은 버려짐');
+  },
+  varjump: function (M) {
+    var v = M.create(); v.trigger(); check(v.update(DT, true, -700) === -700, '누르는 동안 그대로');
+    check(v.update(DT, false, -600) === -300, '떼면 반'); check(v.update(DT, false, -300) === -300, '한 번만');
+  },
+  telegraph: function (M) {
+    var fired = null, t = M.create({ onFire: function (w) { fired = w.data; } }); t.trigger(0, 0, 'cone', 0, 'x');
+    run(40, function () { t.update(DT); }); check(fired === null, '0.7초 전엔 안 침'); run(4, function () { t.update(DT); }); check(fired === 'x', '예고가 끝나면 침');
+  },
   hitstop: function (M) {
     var s = M.create(); s.trigger({ crit: true });
     check(s.update(DT) === 0, '정지 중 game dt는 0이어야 함');

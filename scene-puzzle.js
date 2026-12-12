@@ -37,7 +37,7 @@ function clear() {
   return true;
 }
 function step(dt) {
-  time += dt;
+  time += dt; bgm('town');
   for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) g[x][y].dy = Math.min(0, g[x][y].dy + 900 * dt);
   pops = pops.filter(p => (p.t += dt) < 0.35); words = words.filter(w => (w.t += dt) < 1.1);
   if (swap) { swap.t += dt; if (swap.t > 0.2) swap = null; }

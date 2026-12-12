@@ -21,9 +21,12 @@ const GLAB = { villagers: '주민', animals: '동물', town: '마을', landmarks
   cave: '동굴', forest: '숲 (시차 3겹)', decals: '그림자·바닥 흔적', status: '상태이상', boss_bar: '보스 체력바', cooldown: '쿨다운 덮개',
   proj_arrow: '화살 (날아감)', proj_magic_missile: '마법탄 (날아감)', proj_dragon_fireball: '드래곤 화염구 (날아감)', proj_curse_orb: '저주 구슬 (날아감)',
   arrow_hit: '화살 명중', magic_missile_hit: '마법탄 명중', dragon_fireball_hit: '드래곤 화염구 명중', curse_orb_hit: '저주 구슬 명중', keys: '열쇠', dialog: '대화창·말풍선',
+  telegraph_circle: '보스 예고 장판 (원)', telegraph_cone: '보스 예고 장판 (부채꼴)', telegraph_line: '보스 예고 장판 (직선)', alert_mark: '느낌표 경고',
+  font_crit: '치명타 숫자', font_heal: '회복 숫자', words: '글자 그림',
+  weather_rain: '비 (이어 붙는 타일)', weather_snow: '눈 (이어 붙는 타일)', weather_splash: '빗방울 튐', weather_leaf: '낙엽', weather_petal: '꽃잎', weather_firefly: '반딧불', weather_fog: '안개',
   knight: '기사', archer: '궁수', wizard: '마법사', rogue: '도적', cleric: '사제', barbarian: '야만전사', blacksmith: '대장장이', farmer: '농부', merchant: '상인' };
 const PROJ_FX = ['proj_arrow', 'proj_magic_missile', 'proj_dragon_fireball', 'proj_curse_orb', 'fireball', 'fireball_8f', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
-const LOOP_FX = ['proj_arrow', 'proj_magic_missile', 'proj_dragon_fireball', 'proj_curse_orb', 'fireball', 'fireball_8f', 'status_burn', 'status_poison', 'status_freeze', 'status_stun', 'status_buff', 'status_curse', 'status_sleep', 'status_charm', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
+const LOOP_FX = ['alert_mark', 'weather_rain', 'weather_snow', 'weather_leaf', 'weather_petal', 'weather_firefly', 'weather_fog', 'proj_arrow', 'proj_magic_missile', 'proj_dragon_fireball', 'proj_curse_orb', 'fireball', 'fireball_8f', 'status_burn', 'status_poison', 'status_freeze', 'status_stun', 'status_buff', 'status_curse', 'status_sleep', 'status_charm', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
 // 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
 const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
 const vsel = { walk4: 'down', combat: 'idle' };
@@ -90,7 +93,7 @@ const seq = (g = LIB[cur.g]) => g.opts ? g.frames.filter(f => f.nm.includes(`_${
 
 // ── 화면 전환 ──
 function setMode(m) {
-  mode = m;
+  mode = m; if (m === 'as') bgm(null);   // 에셋 탭에선 무대가 멈추므로 배경음악도 끔(돌아오면 장면이 다시 틂)
   for (const b of $('#mode').children) b.setAttribute('aria-selected', b.dataset.mode === m);
   $('.stage').hidden = $('#fxmenu').hidden = m === 'as';
   $('#lib').hidden = $('#libmenu').hidden = m !== 'as';
@@ -117,7 +120,7 @@ function visibleGroups() {
   return out.filter(x => x.fs.length);
 }
 function renderLib() {
-  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)]), ['sounds', '효과음', SND_LIST.length]];
+  const nav = [['all', '전체', pxCount + paintCount], ...PACK_ORDER.filter(p => LIB.some(g => g.pack === p)).map(p => [p, PACKLAB[p], LIB.filter(g => g.pack === p).reduce((a, g) => a + g.frames.length, 0)]), ['sounds', '효과음·음악', SND_LIST.length]];
   $('#anav').innerHTML = nav.map(([k, n, c]) => `<button class="ni" data-p="${k}" aria-current="${apack === k}">${n} <i>${c}</i></button>`).join('');
   $('#aK').innerHTML = [1, 2, 4].map(k => `<button data-k="${k}" aria-pressed="${pxScale === k}">${k}×</button>`).join('');
   $('#aK').hidden = apack === 'sounds';
@@ -433,7 +436,8 @@ if (location.hash === '#assets') setMode('as');
 // ── 효과음: game-assets sounds/ (snd-data.js에 base64 WAV, 처음 열 때 불러옴) ──
 const SND_KO = { hit: '타격', hit_heavy: '묵직한 타격', crit: '치명타', slash: '베기', arrow_shoot: '화살 쏘기', arrow_hit: '화살 명중', magic_cast: '마법 시전', magic_hit: '마법 명중',
   fireball: '화염구', explosion: '폭발', boss_roar: '보스 포효', break_wood: '나무 부서짐', break_pot: '항아리 깨짐', break_crystal: '수정 깨짐', door_open: '문 열기', door_locked: '잠긴 문',
-  unlock: '잠금 풀기', chest_open: '상자 열기', coin: '동전', key_pickup: '열쇠 줍기', portal: '포탈', lever: '레버', step: '발소리', dialog_blip: '대화 글자', level_up: '레벨 업', poison: '독', freeze: '얼음' };
+  unlock: '잠금 풀기', chest_open: '상자 열기', coin: '동전', key_pickup: '열쇠 줍기', portal: '포탈', lever: '레버', step: '발소리', dialog_blip: '대화 글자', level_up: '레벨 업', poison: '독', freeze: '얼음',
+  'music/town_loop': '배경음악 · 마을 (8초 반복)', 'music/dungeon_loop': '배경음악 · 던전 (8초 반복)', 'music/boss_loop': '배경음악 · 보스 (8초 반복)' };
 const sndKo = n => SND_KO[n] || '녹음 · ' + n.split('/').pop().replace(/_/g, ' ');
 let csnd = SND_LIST[0], pac = null, pplay = null;
 const PBUF = {};
@@ -453,7 +457,7 @@ async function sndPlay(n) {
 }
 function renderSndLib() {
   const q = $('#aq').value.trim().toLowerCase(), list = SND_LIST.filter(n => !q || (n + ' ' + sndKo(n) + ' 효과음 소리').toLowerCase().includes(q));
-  $('#alt').textContent = '효과음'; $('#alc').textContent = list.length + '개';
+  $('#alt').textContent = '효과음·배경음악'; $('#alc').textContent = list.length + '개';
   const row = n => { const i = sndInfo(n); return `<button class="sr" data-s="${n}" aria-current="${csnd === n}"><b>▶</b><span>${esc(sndKo(n))}</span><i>${n.split('/').pop()}.wav${i ? ` · ${i.dur.toFixed(2)}초` : ''}</i></button>`; };
   const synth = list.filter(n => !n.includes('/')), rec = list.filter(n => n.includes('/'));
   $('#alist').innerHTML = (synth.length ? `<h4 class="ag2">합성 효과음 (레트로풍) <i>${synth.length}</i></h4><div class="slist">${synth.map(row).join('')}</div>` : '')

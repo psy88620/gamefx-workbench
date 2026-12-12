@@ -218,6 +218,7 @@ F('world', 'r', [
 F('world', 'n', [
   ['duck', '사운드 덕킹', 'audio ducking', '강타·폭발 순간 배경음을 잠깐 낮춰 타격음이 뚫고 나오게', '-6~-12dB, 0.3초'],
   ['dynmusic', '전투 강도 음악', 'adaptive music layers', '적 수·위기도에 따라 드럼·베이스 층을 더하고 뺌', ''],
+  ['bgm', '배경음악 루프', 'music loops + crossfade', '장면마다 마을·던전 곡을 이어 틀고, 보스가 나오면 보스 곡으로 겹쳐 넘김', '8초 루프, 0.8초 크로스페이드'],
   ['combopitch', '콤보 피치 상승', 'combo pitch ramp', '연타할수록 타격음·획득음 음높이를 조금씩 올림', '타당 +1반음, 최대 +12'],
   ['reverb', '공간 잔향', 'reverb zones', '복도·동굴·교실마다 다른 울림', ''],
 ]);
@@ -292,15 +293,19 @@ var LIVE = {
   cleanse: [0, 0, 0, 'on', 1], chest: [0, 0, 0, 'on', 1], focus: [0, 0, 0, 'on', 1], distort: [0, 0, 0, 'on', 1], dynmusic: [0, 0, 0, 'on', 1], reverb: [0, 0, 0, 'on', 1],
   cancel: [0, 0, 0, 'on', 1], turnflip: [0, 0, 0, 'on', 1], stepsync: [0, 0, 0, 'on', 1], hitdir: [0, 0, 0, 'on', 1], offscreen: [0, 0, 0, 'on', 1], lowhp: [0, 0, 0, 'on', 1],
   dodge: [0, 0, 0, 'on', 1], graze: [0, 0, 0, 'on', 1], aimassist: [0, 0, 0, 'on', 1], director: [0, 0, 0, 'on', 1], spawnwarn: [0, 0, 0, 'on', 1], spatialhash: [0, 0, 0, 'on', 1],
+  bgm: [10, 100, 60, '%', 5], telegraph: [0, 0, 0, 'on', 1], rain: [0, 0, 0, 'on', 1], snow: [0, 0, 0, 'on', 1], fog: [0, 0, 0, 'on', 1],
+  parallax: [0, 0, 0, 'on', 1], coyote: [0, 0, 0, 'on', 1], buffer: [0, 0, 0, 'on', 1], varjump: [0, 0, 0, 'on', 1], landdust: [0, 0, 0, 'on', 1],
   xpbar: [0, 0, 0, 'on', 1], speedblur: [0, 0, 0, 'on', 1], stickcurve: [0, 0, 0, 'on', 1], rewind: [0, 0, 0, 'on', 1], lastmove: [0, 0, 0, 'on', 1], prefabroom: [0, 0, 0, 'on', 1],
 };
 
 /* 무대 장면. 목록에 없는 연출은 훈련장(arena)에서 보임 */
-var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['puzzle', '퍼즐'], ['rooms', '방 생성'], ['village', '마을']];
+var SCENES = [['arena', '훈련장'], ['horde', '무리 전투'], ['puzzle', '퍼즐'], ['rooms', '방 생성'], ['village', '마을'], ['runner', '달리기']];
 var SCENE_OF = {
   hitdir: 'horde', offscreen: 'horde', lowhp: 'horde', dodge: 'horde', graze: 'horde', aimassist: 'horde', director: 'horde',
   spawnwarn: 'horde', spatialhash: 'horde', xpbar: 'horde', speedblur: 'horde', stickcurve: 'horde',
-  rewind: 'puzzle', lastmove: 'puzzle', prefabroom: 'rooms',
+  rewind: 'puzzle', lastmove: 'puzzle', prefabroom: 'rooms', telegraph: 'horde',
+  rain: 'village', snow: 'village', fog: 'village',
+  parallax: 'runner', coyote: 'runner', buffer: 'runner', varjump: 'runner', landdust: 'runner',
 };
 
 if (typeof module !== 'undefined') module.exports = { GROUPS: GROUPS, FX: FX, LIVE: LIVE, SCENES: SCENES, SCENE_OF: SCENE_OF };

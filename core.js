@@ -2,7 +2,7 @@
    파일 순서: data.js → px.js → px-packs.js → core.js → scene-*.js → ui.js (최상위 let/const를 서로 공유) */
 const isRange = id => LIVE[id] && LIVE[id][3] !== 'on';
 const byId = Object.fromEntries(FX.map(f => [f.id, f]));
-const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550 };
+const BASE = { hitstop: 90, hitjit: 6, shake: 45, kick: 16, knock: 46, flash: 80, spark: 16, wave: 150, dmgnum: 100, anti: 100, squash: 100, follow: 100, smear: 1, hpbar: 600, combo: 1, sfxhit: 70, sfxbass: 60, coinburst: 8, magnet: 320, flyhud: 550, bgm: 60 };
 
 // ── 상태(브라우저에 기억) ──
 let on = { ...BASE }, engine = 'unity', calm = matchMedia('(prefers-reduced-motion: reduce)').matches, scene = 'arena', auto = true, artStyle = 'paint';
@@ -70,8 +70,9 @@ function tintOf(im, col) {
   x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return (TINT[key] = c);   // 흰 글자만 물들고 검은 테두리는 그대로
 }
 function pxNumW(str, h) { const k = Math.max(1, Math.round(h / 25 * 2) / 2); return String(str).length * 17 * k + 2 * k; }
-function pxNum(str, x, y, h, align, col) {
-  str = String(str); const ims = [...str].map(ch => pxi('ui/font/digit_' + (GLYPH[ch] || ch))); if (!/^[0-9+\-%/x:]+$/.test(str) || ims.some(im => !im)) return false;
+// set: 다른 숫자 글꼴(예: 'ui/font_crit/crit_' 치명타 금색, 'ui/font_heal/heal_' 회복 초록, 0~9와 +만)
+function pxNum(str, x, y, h, align, col, set) {
+  str = String(str); const ims = [...str].map(ch => pxi(set ? set + (ch === '+' ? 'plus' : ch) : 'ui/font/digit_' + (GLYPH[ch] || ch))); if (!(set ? /^[0-9+]+$/ : /^[0-9+\-%/x:]+$/).test(str) || ims.some(im => !im)) return false;
   const k = Math.max(1, Math.round(h / 25 * 2) / 2), W = pxNumW(str, h), x0 = Math.round(align === 'left' ? x : align === 'right' ? x - W : x - W / 2), y0 = Math.round(y - 22 * k);   // y = 글자 밑줄(gtext와 같게)
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   ims.forEach((im, i) => ctx.drawImage(col ? tintOf(im, col) : im, 6, 3, 19, 25, x0 + i * 17 * k, y0, 19 * k, 25 * k));
@@ -124,7 +125,9 @@ function pxc(hex) {
 const ART_NAMES = ['bg', 'knight', 'dummy', 'sword', 'ground', 'en_brute', 'en_mage', 'en_skel', 'en_slime', 'it_coin', 'it_xp', 'it_potion', 'it_chest', 'it_chestopen', 'it_pouch',
   'gem0', 'gem1', 'gem2', 'gem3', 'gem4', 'fx_spark', 'fx_slash', 'fx_smoke', 'fx_fire', 'fx_ice', 'fx_orb', 'fx_bolt', 'fx_ring', 'fx_steam',
   'tl_floor', 'tl_wall', 'tl_water', 'tl_spike', 'tl_corr', 'tl_brazier', 'kn0', 'kn1', 'kn2', 'kn3', 'dm0', 'dm1', 'dm2',
-  ...['brute', 'mage', 'skel', 'slime'].flatMap(k => [`en_${k}_hit`, `en_${k}_dead`])];
+  ...['brute', 'mage', 'skel', 'slime'].flatMap(k => [`en_${k}_hit`, `en_${k}_dead`]),
+  'bs_dragon', 'bs_lich', 'bs_slime_king', 'ob_portal', 'it_chest_silver', 'it_chest_silver_open', 'it_chest_gold', 'it_chest_gold_open',
+  'ob_lever', 'ob_crate', 'ob_door_locked', 'ob_pot', 'it_key', 'tl_lava', 'tl_poison', 'tl_stairs', 'tl_trap'];
 ART_NAMES.forEach(n => { const im = new Image(); im.onload = () => { ART_PAINT[n] = im; }; im.src = `art/${n}.webp`; });
 // 그림 한 장을 (x,y) 가운데에 긴 변 size로 그림. 없으면 false → 부른 쪽이 도형으로 대신 그림
 function spr(n, x, y, size, rot, white) {
@@ -237,9 +240,25 @@ function sfxHit(combo, crit) {
   const cents = val('combopitch') ? Math.min(12, combo) * 100 : 0;
   if (val('sfxhit')) { const v = on.sfxhit / 100 * 0.6; if (snd(crit ? 'crit' : 'hit', v * 1.3, 2 ** (cents / 1200))) { /* 파일 소리 */ } else { hiss(crit ? 3200 : 2200, 0.12, v, cents); const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.07); o.detune.value = cents; env(o, v * 0.5, 0.08); o.start(); o.stop(t + 0.1); } }
   if (val('sfxbass')) tone(120, 42, 0.22, on.sfxbass / 100 * 0.9);
-  if (val('duck')) { const t = ac.currentTime; drone.gain.cancelScheduledValues(t); drone.gain.setValueAtTime(0.012, t); drone.gain.linearRampToValueAtTime(0.05, t + 0.35); }
+  if (val('duck')) { const t = ac.currentTime, g = bgmGain || drone.gain, v = bgmGain ? on.bgm / 100 * 0.35 : 0.05;   // 배경음악이 있으면 그걸, 없으면 낮은 웅웅 소리를 잠깐 낮춤
+    if (bgmGain) { const p = g.gain; p.cancelScheduledValues(t); p.setValueAtTime(v * 0.3, t); p.linearRampToValueAtTime(v, t + 0.35); } else { g.cancelScheduledValues(t); g.setValueAtTime(0.012, t); g.linearRampToValueAtTime(v, t + 0.35); } }
 }
 const sfxCoin = i => { const k = val('combopitch') ? 1 + (i % 6) * 0.06 : 1; if (!snd('coin', 0.18, k)) tone(1320 * k, 1320 * k, 0.08, 0.06, 'square'); };
+
+// 배경음악(game-assets music/, 8초 칩튠 루프): 장면마다 bgm('town'|'dungeon'|'boss'), 바뀌면 0.8초 겹쳐 넘김. null이면 끔
+let bgmNow = null, bgmSrc = null, bgmGain = null;
+function bgm(name) {
+  if (!live() || !val('bgm')) name = null;
+  if (name === bgmNow) return; const b = name && SNDBUF['music/' + name + '_loop'];
+  if (name && !b) return;   // 아직 못 읽음 → 다음 프레임에 다시
+  const t = ac ? ac.currentTime : 0;
+  if (bgmSrc) { const s = bgmSrc, g = bgmGain; g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => s.stop(), 1200); }
+  bgmNow = name; bgmSrc = bgmGain = null; if (!name) return;
+  bgmSrc = ac.createBufferSource(); bgmGain = ac.createGain(); bgmSrc.buffer = b; bgmSrc.loop = true;
+  bgmGain.gain.setValueAtTime(0, t); bgmGain.gain.linearRampToValueAtTime(on.bgm / 100 * 0.35, t + 0.8);
+  bgmSrc.connect(bgmGain); bgmGain.connect(ac.destination); bgmSrc.start();
+  drone.gain.setTargetAtTime(0, t, 0.3);   // 낮은 웅웅 소리와 겹치지 않게
+}
 
 // 전투 강도 음악: 강도 0~1에 따라 박자마다 킥·하이햇·베이스 층을 더함
 let beatT = 0, beatN = 0;

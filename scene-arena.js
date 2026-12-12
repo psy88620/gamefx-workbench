@@ -104,7 +104,7 @@ function stepWalk(g) {
 }
 
 function step(dt) {
-  time += dt; PFX.step(dt);
+  time += dt; PFX.step(dt); bgm('dungeon');
   trauma = Math.max(0, trauma - 1.6 * dt); kickX *= Math.exp(-28 * dt); zoomP *= Math.exp(-10 * dt);
   radialT -= dt; invT -= dt; whiteT -= dt; ignoreT -= dt;
   if (comboT > 0) comboT -= dt; comboP *= Math.exp(-9 * dt); goldP *= Math.exp(-9 * dt);

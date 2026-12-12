@@ -1272,5 +1272,153 @@
         "unit": "on"
       }
     }
+  },
+  {
+    "id": "telegraph",
+    "ko": "공격 예고",
+    "en": "attack telegraph",
+    "d": "치기 전 바닥에 위험 범위 표시",
+    "scene": "horde",
+    "file": "telegraph.js",
+    "global": "FX_telegraph",
+    "needs": [
+      "공격 실행 콜백",
+      "2D 캔버스(바닥)",
+      "게임 dt"
+    ]
+  },
+  {
+    "id": "bgm",
+    "ko": "배경음악 루프",
+    "en": "music loops + crossfade",
+    "d": "장면마다 마을·던전 곡을 이어 틀고, 보스가 나오면 보스 곡으로 겹쳐 넘김",
+    "scene": "arena",
+    "file": "bgm.js",
+    "global": "FX_bgm",
+    "needs": [
+      "Web Audio AudioContext",
+      "곡 AudioBuffer 목록(이름 → 버퍼)"
+    ],
+    "params": {
+      "volume": {
+        "default": 60,
+        "min": 10,
+        "max": 100,
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "rain",
+    "ko": "비",
+    "en": "rain",
+    "d": "빗줄기와 바닥 물보라",
+    "scene": "village",
+    "file": "rain.js",
+    "global": "FX_rain",
+    "needs": [
+      "2D 캔버스(화면 위)",
+      "게임 dt",
+      "화면 크기"
+    ]
+  },
+  {
+    "id": "snow",
+    "ko": "눈",
+    "en": "snow",
+    "d": "눈송이가 좌우로 흔들리며 내림",
+    "scene": "village",
+    "file": "snow.js",
+    "global": "FX_snow",
+    "needs": [
+      "2D 캔버스(화면 위)",
+      "게임 dt",
+      "화면 크기"
+    ]
+  },
+  {
+    "id": "fog",
+    "ko": "안개",
+    "en": "layered fog",
+    "d": "바닥 안개가 천천히 흐름",
+    "scene": "village",
+    "file": "fog.js",
+    "global": "FX_fog",
+    "needs": [
+      "2D 캔버스(화면 위)",
+      "게임 dt",
+      "화면 크기"
+    ]
+  },
+  {
+    "id": "parallax",
+    "ko": "패럴랙스",
+    "en": "parallax",
+    "d": "먼 배경은 느리게, 앞은 빠르게",
+    "scene": "runner",
+    "file": "parallax.js",
+    "global": "FX_parallax",
+    "needs": [
+      "배경 그림 겹(먼 것부터)",
+      "카메라 스크롤 x",
+      "2D 캔버스"
+    ]
+  },
+  {
+    "id": "coyote",
+    "ko": "코요테 타임",
+    "en": "coyote time",
+    "d": "발판 끝을 지나도 잠깐은 점프가 됨",
+    "scene": "runner",
+    "file": "coyote.js",
+    "global": "FX_coyote",
+    "needs": [
+      "땅에 닿았는지(매 프레임)",
+      "점프 함수",
+      "게임 dt"
+    ]
+  },
+  {
+    "id": "buffer",
+    "ko": "점프 선입력",
+    "en": "jump buffer",
+    "d": "착지 직전에 누른 점프도 착지하자마자 나감",
+    "scene": "runner",
+    "file": "buffer.js",
+    "global": "FX_buffer",
+    "needs": [
+      "점프 입력",
+      "땅에 닿았는지",
+      "게임 dt"
+    ]
+  },
+  {
+    "id": "varjump",
+    "ko": "가변 점프",
+    "en": "variable jump height",
+    "d": "짧게 누르면 낮게, 길게 누르면 높게",
+    "scene": "runner",
+    "file": "varjump.js",
+    "global": "FX_varjump",
+    "needs": [
+      "점프 버튼이 눌려 있는지",
+      "세로 속도",
+      "게임 dt"
+    ]
+  },
+  {
+    "id": "landdust",
+    "ko": "점프·착지 먼지",
+    "en": "jump & land dust",
+    "d": "발밑에서 먼지가 퍼짐",
+    "scene": "runner",
+    "file": "landdust.js",
+    "global": "FX_landdust",
+    "needs": [
+      "점프·착지 순간",
+      "발 위치",
+      "2D 캔버스",
+      "게임 dt"
+    ]
   }
 ]

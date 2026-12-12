@@ -9,6 +9,7 @@ const PFX = pxFxList();   // 도트: 사망 연기·발먼지·명중·보스 �
 // 보스: 24초마다 드래곤 → 리치 → 킹 슬라임 차례로 나옴. 드래곤·리치는 부채꼴로 쏘고 킹 슬라임은 뛰어 내려찍음
 const BOSSES = ['dragon', 'lich', 'slime_king'], BOSS_KO = { dragon: '드래곤', lich: '리치', slime_king: '킹 슬라임' }, BOSS_HP = 160, BOSS_EVERY = 24;
 let boss = null, bossT = 0, bossN = 0, dustN = 0;
+const WARN = 0.7, SLAM_R = 110, CONE_L = 260;   // 예고 시간(초), 내려찍기 반경, 부채꼴 장판 길이
 const NEED = () => 8 + lvl * 3;
 const cam = { x: 400, y: 225 };
 let groundPat = null;
@@ -40,12 +41,11 @@ const add = (x, y, kind) => { en.push({ x, y, kind, dir: 'down', atk: 0, look: k
 function spawnBoss() {
   const who = BOSSES[bossN++ % BOSSES.length], a = rnd(0, 6.3);
   const x = Math.max(80, Math.min(WW - 80, pl.x + Math.cos(a) * 260)), y = Math.max(90, Math.min(WH - 40, pl.y + Math.sin(a) * 190));
-  boss = { who, x, y, vx: 0, vy: 0, hp: BOSS_HP, dir: 'down', atk: 0, cd: 2, fl: 0, hit: 0, dead: 0, slam: 0, t: 0, aimL: false };
+  boss = { who, x, y, vx: 0, vy: 0, hp: BOSS_HP, dir: 'down', atk: 0, cd: 2, warn: 0, aim: 0, fl: 0, hit: 0, dead: 0, slam: 0, t: 0, aimL: false };
   trauma = 1; say(BOSS_KO[who] + ' 등장!', x, y - 90, '#ff6b7d'); PFX.add('effects/summon_portal/summon_portal', 4, x, y - 30, 144, 8);
   snd('portal', 0.4); if (!snd('boss_roar', 0.8)) { tone(95, 38, 1.1, 0.7, 'sawtooth'); tone(140, 60, 0.8, 0.4, 'square'); }   // 포효
 }
 function stepBoss(dt) {
-  if (!pxOn()) { boss = null; bossT = 0; return; }   // 보스 그림은 도트뿐이라 일러스트 그림체에서는 나오지 않음
   if (!boss) { if ((bossT += dt) > BOSS_EVERY) { bossT = 0; spawnBoss(); } return; }
   const b = boss; b.t += dt; b.fl -= dt; b.hit -= dt; b.atk -= dt;
   if (b.dead) { if ((b.dead += dt) > 0.9) boss = null; return; }
@@ -53,22 +53,30 @@ function stepBoss(dt) {
   const go = b.atk > 0 ? 0 : melee ? 1 : d > 260 ? 1 : d < 200 ? -0.6 : 0;   // 쏘는 보스는 200~260 거리를 지킴
   b.vx += (dx / d * sp * go - b.vx) * Math.min(1, 4 * dt); b.vy += (dy / d * sp * go - b.vy) * Math.min(1, 4 * dt);
   b.x += b.vx * dt; b.y += b.vy * dt; b.dir = face(b.vx, b.vy, b.dir);
-  if ((b.cd -= dt) <= 0 && d < 460) {
-    b.cd = 2.4; b.atk = 0.5; b.aimL = dx < 0;
-    if (b.who === 'slime_king') b.slam = 0.5;
-    else snd(b.who === 'dragon' ? 'fireball' : 'magic_cast', 0.45, b.who === 'dragon' ? 1 : 0.7);
-    if (b.who !== 'slime_king') for (let i = -1; i <= 1; i++) { const a = Math.atan2(dy, dx) + i * 0.22; eb.push({ x: b.x, y: b.y - 30, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, t: 0, gz: false, k: b.who === 'dragon' ? 'dragon_fireball' : 'curse_orb' }); }
+  // 공격 예고(telegraph): WARN초 동안 바닥 장판이 차오르고 머리 위 느낌표, 끝나는 순간 공격. 끄면 바로 공격
+  if (b.warn > 0 && (b.warn -= dt) <= 0) bossAttack(b);
+  if ((b.cd -= dt) <= 0 && d < 460 && !(b.warn > 0)) {
+    b.cd = 2.4; b.aim = Math.atan2(dy, dx); b.aimL = dx < 0;
+    if (val('telegraph')) { b.warn = WARN; b.atk = WARN + 0.5; snd('door_locked', 0.25, 1.6); } else bossAttack(b);
   }
   if (b.slam > 0 && (b.slam -= dt) <= 0) {
     trauma = Math.min(1, trauma + 0.5); snd('explosion', 0.7, 0.8) || tone(80, 30, 0.3, 0.8);
     PFX.add('effects/shockwave/shockwave', 4, b.x, b.y, 176, 12); PFX.add('effects/landing_dust/landing_dust', 4, b.x, b.y, 128, 12);
-    if (d < 110) hurt(14, b.x, b.y);
+    if (Math.hypot(pl.x - b.x, pl.y - b.y) < SLAM_R) hurt(14, b.x, b.y);
   }
   if (d < 40) hurt(12, b.x, b.y);
 }
+function bossAttack(b) {
+  b.atk = 0.5; b.warn = 0;
+  if (b.who === 'slime_king') { b.slam = 0.3; return; }
+  snd(b.who === 'dragon' ? 'fireball' : 'magic_cast', 0.45, b.who === 'dragon' ? 1 : 0.7);
+  for (let i = -1; i <= 1; i++) { const a = b.aim + i * 0.22; eb.push({ x: b.x, y: b.y - 30, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, t: 0, gz: false, k: b.who === 'dragon' ? 'dragon_fireball' : 'curse_orb' }); }
+}
+// 치명타(crit 확률): 피해 2배, 숫자는 금색 글꼴 + CRIT 글자 그림
+const roll = () => { const c = val('crit') && Math.random() < on.crit / 100, d = Math.round(rnd(9, 14)) * (c ? 2 : 1); if (c) snd('crit', 0.3); return [d, c]; };
 function hitBoss(s) {
-  const b = boss, dmg = Math.round(rnd(9, 14)); b.hp -= dmg; b.fl = val('flash') ? on.flash / 1000 : 0; b.hit = 0.16;
-  if (val('dmgnum')) nums.push({ x: b.x, y: b.y - 86, n: dmg, t: 0 });
+  const b = boss, [dmg, crit] = roll(); b.hp -= dmg; b.fl = val('flash') ? on.flash / 1000 : 0; b.hit = 0.16;
+  if (val('dmgnum')) nums.push({ x: b.x, y: b.y - 86, n: dmg, t: 0, crit });
   PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 48, 16); snd('magic_hit', 0.3);
   if (b.hp > 0) return;
   b.dead = 0.0001; trauma = 1; say(BOSS_KO[b.who] + ' 격파!', b.x, b.y - 90, '#ffe14d'); snd('explosion', 0.7) || tone(660, 1320, 0.4, 0.15, 'triangle');
@@ -100,7 +108,7 @@ function step(dt) {
   time += dt; trauma = Math.max(0, trauma - 1.6 * dt); PFX.step(dt); stepBoss(dt);
   stepDirector(dt);
   dir.hist.push(rate()); if (dir.hist.length > 150) dir.hist.shift();
-  music(dt, Math.min(1, en.length / 40));
+  music(dt, Math.min(1, en.length / 40)); bgm(boss && !boss.dead ? 'boss' : 'dungeon');
   // 플레이어: 정해진 길을 따라 움직이고, 회피 대시를 더함
   const tx = 800 + 560 * Math.sin(time * 0.21), ty = 450 + 300 * Math.sin(time * 0.33);
   pl.vx = (tx - pl.x) * 1.6; pl.vy = (ty - pl.y) * 1.6;
@@ -148,8 +156,8 @@ function step(dt) {
     if (boss && !boss.dead && Math.hypot(boss.x - s.x, boss.y - 28 - s.y) < 38) { hitBoss(s); return false; }
     const e = en.find(e => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) < 15);
     if (e) {
-      const dmg = Math.round(rnd(9, 14)); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.hit = 0.16; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
-      if (val('dmgnum')) { if (val('dmgmerge') && e.num && e.num.t < 0.45) { e.num.n += dmg; e.num.t = 0; } else { e.num = { x: e.x, y: e.y - 16, n: dmg, t: 0 }; nums.push(e.num); } }
+      const [dmg, crit] = roll(); e.hp -= dmg; e.fl = val('flash') ? on.flash / 1000 : 0; e.hit = 0.16; e.x += s.vx * 0.012; e.y += s.vy * 0.012;
+      if (val('dmgnum')) { if (val('dmgmerge') && e.num && e.num.t < 0.45) { e.num.n += dmg; e.num.t = 0; e.num.crit = e.num.crit || crit; } else { e.num = { x: e.x, y: e.y - 16, n: dmg, t: 0, crit }; nums.push(e.num); } }
       burst(s.x, s.y, 3, '#fff6c2', 200); PFX.add('effects/magic_missile_hit/magic_missile_hit', 4, s.x, s.y, 40, 16); snd('magic_hit', 0.12, 1.3); if (e.hp <= 0) kill(e); return false;
     }
     return s.t < 0.8;
@@ -260,9 +268,10 @@ function draw() {
     if (pxOn()) { const [rel, fl] = enemyPx(e); if (sprPx(rel, e.x, e.y - 14, 48, fl, e.fl > 0)) return; }
     if (ART[e.look]) { ctx.save(); ctx.translate(e.x, e.y); if (e.vx < 0) ctx.scale(-1, 1); const b = 1 + 0.06 * Math.sin(time * 12 + e.x); ctx.scale(1 / b, b); if (pxOn()) spr(e.look, 0, -14, 48, 0, e.fl > 0); else spr(e.hit > 0 && ART[e.look + '_hit'] ? e.look + '_hit' : e.look, 0, -8, e.look === 'en_slime' ? 34 : 46, 0, e.fl > 0); ctx.restore(); return; }
     ctx.fillStyle = e.fl > 0 ? '#fff' : s ? '#9a6bff' : '#ff5a6e'; circ(e.x, e.y, s ? 10 : 12); ctx.fillStyle = '#11163a'; ctx.fillRect(e.x - 5, e.y - 3, 3, 4); ctx.fillRect(e.x + 2, e.y - 3, 3, 4); });
+  if (boss && boss.warn > 0) drawWarn(boss);
   if (boss) { const b = boss; ctx.globalAlpha = b.dead ? Math.max(0, 1 - (b.dead - 0.5) / 0.4) : 1;
     const [rel, fl] = bossPx(b);
-    if (!(pxOn() && sprPx('objects/decals/shadow_large', b.x, b.y - 22, 96) && sprPx(rel, b.x, b.y - 40, 96, fl, b.fl > 0))) { ctx.fillStyle = b.fl > 0 ? '#fff' : { dragon: '#d8434a', lich: '#8a5cd0', slime_king: '#5dd06a' }[b.who]; circ(b.x, b.y - 24, 34); }
+    if (pxOn() ? !(sprPx('objects/decals/shadow_large', b.x, b.y - 22, 96) && sprPx(rel, b.x, b.y - 40, 96, fl, b.fl > 0)) : !paintBoss(b)) { ctx.fillStyle = b.fl > 0 ? '#fff' : { dragon: '#d8434a', lich: '#8a5cd0', slime_king: '#5dd06a' }[b.who]; circ(b.x, b.y - 24, 34); }
     ctx.globalAlpha = 1; }
   eb.forEach(b => { if (b.k && pxOn() && pxLoop(`effects/proj_${b.k}/proj_${b.k}`, 4, b.x, b.y, 56, 12, false, Math.atan2(b.vy, b.vx))) return; if (glow('fx_orb', b.x - b.vx * 0.04, b.y - b.vy * 0.04, 34, 1, Math.atan2(b.vy, b.vx))) return; ctx.fillStyle = '#d9b8ff'; circ(b.x, b.y, 5); ctx.fillStyle = '#fff'; circ(b.x, b.y, 2); });
   ctx.strokeStyle = '#fff6c2'; ctx.lineWidth = 3; ctx.lineCap = 'round'; shots.forEach(s => { if (pxOn() && pxLoop('effects/proj_magic_missile/proj_magic_missile', 4, s.x, s.y, 40, 16, false, Math.atan2(s.vy, s.vx))) return; if (glow('fx_bolt', s.x - s.vx * 0.02, s.y - s.vy * 0.02, 38, 1, Math.atan2(s.vy, s.vx))) return; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.02, s.y - s.vy * 0.02); ctx.stroke(); });
@@ -281,7 +290,9 @@ function draw() {
   PFX.draw();
   if (!pxOn()) poofs.forEach(p => { const u = p.t / 0.4; glow('fx_spark', p.x, p.y, 50 * (1 - u) + 10, 1 - u, p.x); glow('fx_smoke', p.x, p.y - 6 * u, 40 + 30 * u, 0.6 * (1 - u)); });
   parts.forEach(p => { ctx.globalAlpha = 1 - p.t / p.life; if (pxOn()) { ctx.fillStyle = pxc(p.c); ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); } else { ctx.fillStyle = p.c; circ(p.x, p.y, 2.5); } }); ctx.globalAlpha = 1;
-  nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; const z = 15 * (val('dmgnum') ? on.dmgnum / 100 : 1); if (!(pxOn() && pxNum(n.n, n.x, n.y, z * 1.2))) gtext(n.n, n.x, n.y, z, '#fff'); });
+  nums.forEach(n => { ctx.globalAlpha = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1; const z = 15 * (val('dmgnum') ? on.dmgnum / 100 : 1) * (n.crit ? 1.4 : 1);
+    if (n.crit && pxOn()) { const w = pxi('ui/words/crit'); if (w) { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(w, Math.round(n.x - w.width / 2), Math.round(n.y - z * 1.2 - 34), w.width, w.height); ctx.imageSmoothingEnabled = sm; } }
+    if (!(pxOn() && pxNum(n.n, n.x, n.y, z * 1.2, 'center', null, n.crit ? 'ui/font_crit/crit_' : null))) gtext(n.crit ? n.n + '!' : n.n, n.x, n.y, z, n.crit ? '#ffd23f' : '#fff'); });
   words.forEach(w => { ctx.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.3 : 1; gtext(w.s, w.x, w.y - w.t * 24, 18, w.c); }); ctx.globalAlpha = 1;
   ctx.filter = 'none'; ctx.restore();
   // 화면 밖 표시
@@ -295,6 +306,38 @@ function draw() {
   if (low) { const p = 0.5 + 0.5 * Math.sin(time * 8.4); const gr = ctx.createRadialGradient(VW / 2, VH / 2, 160, VW / 2, VH / 2, 470); gr.addColorStop(0, 'rgba(255,0,40,0)'); gr.addColorStop(1, `rgba(255,0,40,${0.25 + 0.3 * p})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); }
   hud();
 }
+// 공격 예고: 원(내려찍기 범위) 또는 부채꼴(쏘는 방향)이 8단계로 차오르고 머리 위에 느낌표
+function drawWarn(b) {
+  const u = 1 - b.warn / WARN, f = 1 + Math.min(7, Math.floor(u * 8)), px = pxOn();
+  ctx.globalAlpha = px ? 1 : 0.85;
+  if (b.who === 'slime_king') {
+    if (!sprPx(`effects/telegraph_circle/telegraph_circle_${f}`, b.x, b.y, SLAM_R * 2 * 64 / 60)) { ctx.fillStyle = `rgba(255,40,60,${0.15 + 0.3 * u})`; ctx.beginPath(); ctx.ellipse(b.x, b.y, SLAM_R, SLAM_R, 0, 0, 7); ctx.fill(); }
+  } else {
+    const S = CONE_L * 64 / 58, off = S / 2 - S * 3 / 64, cx = b.x + Math.cos(b.aim) * off, cy = b.y - 30 + Math.sin(b.aim) * off;   // 그림의 꼭짓점(x=3)을 보스에 맞춤
+    if (!sprPx(`effects/telegraph_cone/telegraph_cone_${f}`, cx, cy, S, false, false, b.aim)) { ctx.fillStyle = `rgba(255,40,60,${0.15 + 0.3 * u})`; ctx.beginPath(); ctx.moveTo(b.x, b.y - 30); ctx.arc(b.x, b.y - 30, CONE_L * u, b.aim - 0.42, b.aim + 0.42); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  if (!pxLoop('effects/alert_mark/alert_mark', 4, b.x, b.y - (px ? 104 : 124), 56, 10)) gtext('!', b.x, b.y - 112, 34, '#ff3b5c');
+}
+// 일러스트 보스(art/bs_*): 그림이 왼쪽을 보므로 오른쪽으로 갈 때 뒤집음. 숨쉬듯 살짝 늘었다 줄어듦
+function paintBoss(b) {
+  if (!ART['bs_' + b.who]) return false;
+  ctx.fillStyle = 'rgba(0,0,20,.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y - 4, 52, 14, 0, 0, 7); ctx.fill();
+  const k = 1 + 0.03 * Math.sin(b.t * 5) + (b.hit > 0 ? 0.06 : 0);
+  ctx.save(); ctx.translate(b.x, b.y - 4); if (b.who !== 'slime_king' && (b.atk > 0 ? !b.aimL : b.vx > 5)) ctx.scale(-1, 1); ctx.scale(1 / k, k);
+  spr('bs_' + b.who, 0, -62, 132, 0, b.fl > 0); ctx.restore(); return true;
+}
+// 스킬 막대: 마법탄(자동 발사)·대시(탭) 두 칸, 다시 쓸 수 있을 때까지 쿨다운 덮개가 걷힘
+function skillBar(px) {
+  const S = 36, y = 10, x0 = VW / 2 - S - 6;   // 위 가운데(아래는 보스 체력바 자리)
+  [['icons/magic/blue_spellbook', Math.max(0, pl.shotT) / 0.28, '1'], ['icons/status/haste', Math.max(0, pl.cd) / 1.2, '2']].forEach(([ic, f, key], i) => {
+    const x = x0 + i * (S + 12) + S / 2, cy = y + S / 2;
+    if (!(px && pxPanel(x - S / 2 - 4, y - 4, S + 8, S + 8, 'stone', 0.92))) { ctx.fillStyle = 'rgba(17,22,58,.8)'; ctx.fillRect(x - S / 2 - 3, y - 3, S + 6, S + 6); }
+    if (!sprPx(ic, x, cy, S)) { ctx.fillStyle = i ? '#9fe0ff' : '#b48cff'; circ(x, cy, S / 3); }
+    if (f > 0.02) { if (!(px && sprPx(`ui/cooldown/cooldown_${Math.min(8, 1 + Math.floor((1 - f) * 8))}`, x, cy, S))) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x, cy); ctx.arc(x, cy, S * 0.7, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.fill(); } }
+    if (!(px && pxNum(key, x + S / 2 - 6, y + S + 2, 14))) gtext(key, x + S / 2 - 6, y + S, 12, '#fff');
+  });
+}
 function hud() {
   // 체력
   const px = pxOn();
@@ -305,6 +348,7 @@ function hud() {
   // 경험치
   if (!(px && pxBar(0, VH - 12, VW, xpShow, lvlFlash > 0 ? 'gold' : 'blue', 0, 1))) { ctx.fillStyle = '#11163a'; ctx.fillRect(0, VH - 10, VW, 10); ctx.fillStyle = lvlFlash > 0 ? '#ffffff' : '#5dffa8'; ctx.fillRect(0, VH - 8, VW * xpShow, 6); }
   gnum('Lv ', lvl, 14, VH - 18, 16, '#fff', 'left');
+  skillBar(px);
   // 보스 체력바(화면 아래 가운데)
   if (boss && !boss.dead) { const f = boss.hp / BOSS_HP, x = 210, w = 380, y = VH - 74;
     if (!(px && pxBossBar(x, y, w, f, 2))) { ctx.fillStyle = '#11163a'; ctx.fillRect(x, y + 14, w, 22); ctx.fillStyle = '#ff3b5c'; ctx.fillRect(x + 4, y + 18, (w - 8) * Math.max(0, f), 14); }
@@ -327,5 +371,5 @@ function hud() {
   }
 }
 
-STAGES.horde = { step, draw, tap: () => { if (!pl.dash) { const a = rnd(0, 6.3); pl.dash = { t: 0, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720 }; pl.inv = 0.3; } } };
+STAGES.horde = { step, draw, tap: () => { if (!pl.dash && pl.cd <= 0) { pl.cd = 1.2; const a = rnd(0, 6.3); pl.dash = { t: 0, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720 }; pl.inv = 0.3; } } };
 })();
