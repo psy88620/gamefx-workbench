@@ -52,6 +52,15 @@ function pxBar(x, y, w, frac, color, lag, k = 1) {
   const fw = Math.round(iw * Math.max(0, Math.min(1, frac))); if (fw > 0) ctx.drawImage(fi, 2, 12, 28, 8, ix, iy, fw, 8 * k);
   ctx.imageSmoothingEnabled = sm; return true;
 }
+// 보스 체력바: 왼쪽(해골 방패)·가운데(늘림)·오른쪽 끝 32px 조각 + 채움. k = 정수 배율, 보이는 높이는 20k(조각의 6~26행)
+function pxBossBar(x, y, w, frac, k = 2) {
+  const P = ['left', 'mid', 'right', 'fill'].map(p => pxi('ui/boss_bar/boss_bar_' + p)); if (P.some(im => !im)) return false;
+  const s = 32 * k, sm = ctx.imageSmoothingEnabled; x = Math.round(x); y = Math.round(y); w = Math.round(w); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(P[1], x + s, y, w - 2 * s, s); ctx.drawImage(P[0], x, y, s, s); ctx.drawImage(P[2], x + w - s, y, s, s);
+  const fx = x + 10 * k, fw = Math.round((x + w - 4 * k - fx) * Math.max(0, Math.min(1, frac)));
+  if (fw > 0) ctx.drawImage(P[3], fx, y, fw, s);
+  ctx.imageSmoothingEnabled = sm; return true;
+}
 // 숫자 글꼴: 0~9 + - % / x : 만. 글자 칸(19×25, 테두리 포함)을 높이 h로. 다른 글자가 섞이면 false
 const GLYPH = { '+': 'plus', '-': 'minus', '%': 'percent', '/': 'slash', x: 'x', ':': 'colon' }, TINT = {};
 function tintOf(im, col) {
@@ -76,9 +85,9 @@ function gnum(label, n, x, y, size, fill, align) {
   if (label) gtext(label, left, y, size, fill, 'left');
   if (!pxNum(n, left + lw, y + 1, size * 1.15, 'left', fill && fill !== '#fff' && fill !== '#ffffff' ? fill : null)) gtext(n, left + lw, y, size, fill, 'left');
 }
-// 창 9분할: 테두리 8px. kind = wood | stone | parchment
+// 창 9분할: 테두리 8px. kind = wood | stone | parchment, 또는 32px 9분할 그림 경로(예: 'ui/dialog/dialog_box')
 function pxPanel(x, y, w, h, kind = 'stone', alpha = 1) {
-  const im = pxi('ui/windows/panel_' + kind); if (!im) return false;
+  const im = pxi(kind.includes('/') ? kind : 'ui/windows/panel_' + kind); if (!im) return false;
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   const sm = ctx.imageSmoothingEnabled, a = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a * alpha;
   const B = 8, S = [[0, B], [B, 32 - 2 * B], [32 - B, B]], D = [[x, B], [x + B, w - 2 * B], [x + w - B, B]], E = [[y, B], [y + B, h - 2 * B], [y + h - B, B]];
@@ -131,10 +140,21 @@ function spr(n, x, y, size, rot, white) {
 const PXI = {};
 function pxi(rel) { let im = PXI[rel]; if (!im) { im = PXI[rel] = new Image(); im._px = true; im.src = pxUrl(rel); } return im.complete && im.naturalWidth ? im : null; }
 // 도트 캐릭터 한 장: (x, y)가 그림 가운데, size = 32px 칸이 차지할 크기, flip이면 좌우 뒤집기(전투 그림은 오른쪽을 봄)
-function sprPx(rel, x, y, size, flip, white) {
+function sprPx(rel, x, y, size, flip, white, rot) {
   const im = pxi(rel); if (!im) return false;
-  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(white ? whiteOf(im) : im, -size / 2, -size / 2, size, size); ctx.restore(); ctx.imageSmoothingEnabled = sm; return true;
+}
+// 도트 반복 애니메이션: dir = 'effects/status_burn/status_burn'처럼 프레임 번호 앞까지, n프레임을 fps로 되풀이
+function pxLoop(dir, n, x, y, size, fps, flip, rot) { return sprPx(`${dir}_${1 + Math.floor(performance.now() / 1000 * fps + Math.abs(x) * 0.01) % n}`, Math.round(x), Math.round(y), size, flip, false, rot); }
+// 한 번 재생하고 사라지는 도트 이펙트 목록(장면마다 하나). 도트 그림체가 아니면 아무것도 넣지 않음
+function pxFxList() {
+  let L = [];
+  return {
+    add: (dir, n, x, y, size, fps = 16, flip = false) => { if (pxOn()) L.push({ dir, n, x, y, size, fps, flip, t: 0 }); },
+    step: dt => { L = L.filter(e => (e.t += dt) * e.fps < e.n); },
+    draw: () => L.forEach(e => sprPx(`${e.dir}_${1 + Math.floor(e.t * e.fps)}`, Math.round(e.x), Math.round(e.y), e.size, e.flip)),
+  };
 }
 // 도트 그림체에서 빛 이펙트 대신 쓰는 도트 이펙트(game-assets effects, 4프레임)
 // [이름, 진행 방식, 크기 비율]  진행: 'fade' = 흐려지는 정도(1 - alpha)로 프레임을 고름(한 번 재생), 'loop' = 시간으로 반복

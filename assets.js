@@ -19,16 +19,19 @@ const GLAB = { villagers: '주민', animals: '동물', town: '마을', landmarks
   slash_8f: '베기 8프레임', explosion_8f: '폭발 8프레임', hit_spark_8f: '타격 불꽃 8프레임', critical_hit_8f: '치명타 8프레임', fireball_8f: '화염구 8프레임', lightning_strike_8f: '낙뢰 8프레임',
   footstep_dust: '발먼지', landing_dust: '착지 먼지', death_poof: '사망 연기', dash_trail: '대시 잔상',
   cave: '동굴', forest: '숲 (시차 3겹)', decals: '그림자·바닥 흔적', status: '상태이상', boss_bar: '보스 체력바', cooldown: '쿨다운 덮개',
+  proj_arrow: '화살 (날아감)', proj_magic_missile: '마법탄 (날아감)', proj_dragon_fireball: '드래곤 화염구 (날아감)', proj_curse_orb: '저주 구슬 (날아감)',
+  arrow_hit: '화살 명중', magic_missile_hit: '마법탄 명중', dragon_fireball_hit: '드래곤 화염구 명중', curse_orb_hit: '저주 구슬 명중', keys: '열쇠', dialog: '대화창·말풍선',
   knight: '기사', archer: '궁수', wizard: '마법사', rogue: '도적', cleric: '사제', barbarian: '야만전사', blacksmith: '대장장이', farmer: '농부', merchant: '상인' };
-const PROJ_FX = ['fireball', 'fireball_8f', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
-const LOOP_FX = ['fireball', 'fireball_8f', 'status_burn', 'status_poison', 'status_freeze', 'status_stun', 'status_buff', 'status_curse', 'status_sleep', 'status_charm', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
+const PROJ_FX = ['proj_arrow', 'proj_magic_missile', 'proj_dragon_fireball', 'proj_curse_orb', 'fireball', 'fireball_8f', 'ice_shard', 'lightning_ball', 'magic_orb', 'sword_wave', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 오른쪽으로 날아가는 투사체
+const LOOP_FX = ['proj_arrow', 'proj_magic_missile', 'proj_dragon_fireball', 'proj_curse_orb', 'fireball', 'fireball_8f', 'status_burn', 'status_poison', 'status_freeze', 'status_stun', 'status_buff', 'status_curse', 'status_sleep', 'status_charm', 'ice_shard', 'lightning_ball', 'magic_orb', 'tornado', 'dark_vortex', 'sword_wave', 'poison_cloud', 'rainbow_star', 'holy_arrow', 'wind_blade', 'acid_ball', 'shadow_bolt'];   // 날아가는 동안 반복, 나머지 이펙트는 한 번
 // 줄을 골라 보는 애니메이션: 4방향 걷기(방향 줄), 전투(동작 줄)
 const OPTS = { walk4: [['down', '아래'], ['left', '왼쪽'], ['right', '오른쪽'], ['up', '위']], combat: [['idle', '대기'], ['attack', '공격'], ['hurt', '피격'], ['death', '쓰러짐']] };
 const vsel = { walk4: 'down', combat: 'idle' };
 // 움직이는 묶음의 짧은 이름(고정 그림 옆에 놓일 때)
 const ANIM_LAB = { walk4: '4방향 걷기', combat: '전투', coin_spin: '동전 회전', gem_sparkle: '보석 반짝임', chest_opening: '상자 열기',
   potion_bubble: '물약 보글보글', lamp_light: '가로등 켜짐', torch_flame: '횃불', campfire: '모닥불', door_opening: '문 열기', banner: '깃발', water_anim: '출렁이는 물',
-  lava_anim: '흐르는 용암', poison_anim: '독 늪', cooldown: '쿨다운 덮개', break_crate: '상자 부서짐', break_pot: '항아리 부서짐', break_barrel: '통 부서짐', break_crystal: '수정 부서짐' };
+  lava_anim: '흐르는 용암', poison_anim: '독 늪', cooldown: '쿨다운 덮개', break_crate: '상자 부서짐', break_pot: '항아리 부서짐', break_barrel: '통 부서짐', break_crystal: '수정 부서짐',
+  door_wood: '던전 문 열기', door_locked: '잠긴 문 열기', exit_portal: '출구 포탈', lever: '레버', chest_wood: '나무 보물상자', chest_silver: '은 보물상자', chest_gold: '금 보물상자' };
 // 움직이는 묶음 → 그 고정 그림(라이브러리에서 고정 그림 바로 뒤에 놓음). _walk4·_combat은 캐릭터 이름으로 찾음
 const ANIM_BASE = { coin_spin: 'icons/basics/gold_coins', gem_sparkle: 'icons/materials/sapphire',
   chest_opening: 'icons/basics/treasure_chest', potion_bubble: 'icons/basics/health_potion', torch_flame: 'objects/decor/torch', lamp_light: 'objects/town/lamp_post', door_opening: 'objects/decor/door', water_anim: 'tiles/dungeon/water' };

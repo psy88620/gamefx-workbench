@@ -6,6 +6,7 @@ const D = { x: 0, v: 0, ay: 0, avy: 0, hp: 60, lag: 60, lagT: 0, flash: 0, sx: 1
 let P = [], rings = [], nums = [], coins = [], flies = [], marks = [], dists = [], puffs = [], words = [], steps = [];
 let freeze = 0, slowT = 0, slowS = 1, trauma = 0, kickX = 0, zoomP = 0, radialT = 0, invT = 0, whiteT = 0, kill = 0, time = 0, autoT = 0.6;
 let comboN = 0, comboT = 0, comboP = 0, gold = 0, goldP = 0, lastHit = { x: 452, y: 268 }, nAtk = 0, pips = 0, queued = false, ignoreT = 0, chest = null;
+const PFX = pxFxList();   // 도트: 8프레임 베기·타격·치명타
 const wallX = () => DX + 40 + Math.max(24, val('knock') * 0.6);
 const say = (s, x, y, c) => words.push({ s, x, y, c: c || '#fff', t: 0 });
 const dust = (x, y, n, dir) => { for (let i = 0; i < n; i++) puffs.push({ x, y, vx: rnd(-60, 60) + (dir || 0) * 80, vy: rnd(-70, -20), r: rnd(5, 9), t: 0, life: rnd(0.35, 0.55), c: 'rgba(200,210,255,' }); };
@@ -58,6 +59,8 @@ function hit() {
   if (val('scrflash') && (crit || killing)) { if (crit) invT = 0.06; else whiteT = 0.05; }
   if (val('distort') && (boom || killing)) dists.push({ x: hx, y: hy, t: 0 });
   if (val('groggy') && !gro) { D.gg = Math.min(100, D.gg + 18); D.ggT = 1.5; if (D.gg >= 100) { D.groggy = 1.6; D.gg = 0; } }
+  PFX.add('effects/slash_8f/slash_8f', 8, hx - 6, hy - 14, 176, 28);
+  PFX.add(crit ? 'effects/critical_hit_8f/critical_hit_8f' : 'effects/hit_spark_8f/hit_spark_8f', 8, hx, hy, crit ? 176 : 120, 22);
   sfxHit(comboN, crit);
   if (killing) {
     D.dead = 0.0001; pips = 0; D.st = null;
@@ -101,7 +104,7 @@ function stepWalk(g) {
 }
 
 function step(dt) {
-  time += dt;
+  time += dt; PFX.step(dt);
   trauma = Math.max(0, trauma - 1.6 * dt); kickX *= Math.exp(-28 * dt); zoomP *= Math.exp(-10 * dt);
   radialT -= dt; invT -= dt; whiteT -= dt; ignoreT -= dt;
   if (comboT > 0) comboT -= dt; comboP *= Math.exp(-9 * dt); goldP *= Math.exp(-9 * dt);
@@ -203,6 +206,7 @@ function draw() {
     if (glow(n, p.x, p.y, p.r * 4.5 * (1 + u), 0.75 * (1 - u), p.r)) return;
     ctx.fillStyle = p.c + (0.7 * (1 - u)) + ')'; circ(p.x, p.y, p.r * (1 + u));
   });
+  PFX.draw();
   ctx.strokeStyle = '#fff6c2'; ctx.lineCap = 'round';
   P.forEach(p => { const u = 1 - p.t / p.life; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025); ctx.stroke(); });
   if (P.length && P[0].t < 0.12 && glow('fx_spark', lastHit.x, lastHit.y, 40 + 110 * (1 - P[0].t / 0.12), 1, P[0].t * 4)) { }
@@ -297,7 +301,8 @@ function drawDummy() {
   ctx.fillStyle = C('#d9a232'); ctx.fillRect(-26, -72, 52, 5); ctx.fillRect(-24, -52, 48, 5);
   ctx.fillStyle = C('#f6d27a'); circ(0, -112, 19);
   }
-  if (D.st && !white && ART.fx_fire) { const f = D.st.el === 'fire', fl = 0.75 + 0.25 * Math.sin(time * 23);
+  if (D.st && !white && pxOn() && pxLoop(`effects/status_${D.st.el === 'fire' ? 'burn' : 'freeze'}/status_${D.st.el === 'fire' ? 'burn' : 'freeze'}`, 4, 0, -64, 104, 8)) { }   // 도트: 상태이상 반복 이펙트
+  else if (D.st && !white && ART.fx_fire) { const f = D.st.el === 'fire', fl = 0.75 + 0.25 * Math.sin(time * 23);
     if (f) { glow('fx_fire', -8, -52, 70 * fl, 0.85); glow('fx_fire', 12, -96, 50 * fl, 0.7); } else { glow('fx_ice', 0, -48, 80, 0.9); glow('fx_ice', -10, -100, 46, 0.6); } }
   else if (D.st && !white) { const f = D.st.el === 'fire'; ctx.fillStyle = f ? 'rgba(255,120,40,.38)' : 'rgba(120,210,255,.42)'; ctx.beginPath(); ctx.ellipse(0, -80, 30, 54, 0, 0, 7); ctx.fill();
     ctx.fillStyle = f ? '#ff8a3d' : '#dff6ff'; for (let i = 0; i < 3; i++) { const u = (time * 1.6 + i / 3) % 1, x = -14 + i * 14; if (f) { ctx.beginPath(); ctx.moveTo(x - 5, -40 - u * 70); ctx.lineTo(x, -54 - u * 70); ctx.lineTo(x + 5, -40 - u * 70); ctx.fill(); } else ctx.fillRect(x - 3, -100 + i * 18, 6, 6); } }
@@ -307,7 +312,8 @@ function drawDummy() {
   if (D.ctr && D.ctr.ph === 'tele' && Math.floor(time * 16) % 2 === 0) { ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.moveTo(-44, -94); ctx.lineTo(-38, -82); ctx.lineTo(-50, -82); ctx.fill(); circ(-42, -80, 8); }
   ctx.restore();
   const cx = DX + D.x;
-  if (D.groggy > 0 && !D.dead) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const t = time * 4 + i * 2.1; circ(cx + Math.cos(t) * 28, 168 + D.ay + Math.sin(t) * 6, 4); } }
+  if (D.groggy > 0 && !D.dead && pxOn() && pxLoop('effects/status_stun/status_stun', 4, cx, 160 + D.ay, 72, 8)) { }
+  else if (D.groggy > 0 && !D.dead) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const t = time * 4 + i * 2.1; circ(cx + Math.cos(t) * 28, 168 + D.ay + Math.sin(t) * 6, 4); } }
   if (D.dead) return;
   const bx = cx - 40, by = 156 + D.ay;
   if (!(pxOn() && pxBar(bx - 4, by - 2, 88, D.hp / 60, 'red', D.lag / 60, 1))) {

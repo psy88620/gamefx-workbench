@@ -67,8 +67,48 @@ function nextCell(p) {
 }
 const night = () => tod === 2;
 const out = p => !night() || p.stand || NIGHT_OUT.includes(p.who);
+// ── 대화: 초상화 대화창과 주민 말풍선이 번갈아 나옴. 글자는 한 자씩(초당 20자) ──
+const LINES = [['merchant', '상인', 'happy', '어서 오세요! 오늘은 물약이 싸요.'], ['blacksmith', '대장장이', 'neutral', '칼날이 무뎌졌군. 내일까지 갈아 두지.'],
+  ['farmer', '농부', 'angry', '밤마다 슬라임이 밭을 망쳐 놓는다니까!'], ['knight', '기사', 'neutral', '북쪽 동굴에서 용을 봤다는 소문이 있다.'],
+  ['cleric', '사제', 'happy', '다친 곳이 있으면 교회로 오세요.'], ['wizard', '마법사', 'angry', '탑 꼭대기 책은 손대지 말라고 했지!']];
+const SHORT = ['안녕하세요!', '오늘 장날이래요', '배고프다…', '날씨 좋네', '모험가님이다!', '우물에 동전 던졌어'];
+const CPS = 20;
+let talk = null, talkT = 2, talkN = 0;
+function startTalk() {
+  if (talkN % 2 === 0) { const [who, name, face, s] = LINES[(talkN / 2) % LINES.length]; talk = { kind: 'box', who, name, face, s, t: 0, n: 0, dur: s.length / CPS + 2.2 }; }
+  else { const vis = people.filter(out); if (vis.length) talk = { kind: 'bubble', p: vis[Math.floor(Math.random() * vis.length)], s: SHORT[talkN % SHORT.length], t: 0, n: 0, dur: 2.6 }; }
+  talkN++;
+}
+function stepTalk(dt) {
+  if (!talk) { if ((talkT -= dt) <= 0) startTalk(); return; }
+  const k = talk; k.t += dt;
+  if (k.t > k.dur) { talk = null; talkT = 2.5; return; }
+  const n = Math.min(k.s.length, Math.floor(k.t * CPS));
+  if (k.kind === 'box' && n !== k.n) { k.n = n; if (n % 2 === 0 && k.s[n - 1] !== ' ') tone(620 + (n % 4) * 40, 620 + (n % 4) * 40, 0.03, 0.035, 'square'); }   // 글자 소리
+}
+function drawTalk() {
+  const k = talk, shown = k.s.slice(0, Math.floor(k.t * CPS));
+  ctx.globalAlpha = Math.max(0, Math.min(1, k.t * 6, (k.dur - k.t) * 4)); ctx.textAlign = 'left';
+  if (k.kind === 'bubble') {
+    if (out(k.p)) {
+      ctx.font = "13px 'Black Han Sans',sans-serif"; const w = Math.round(ctx.measureText(k.s).width) + 20, x = Math.round(Math.max(4, Math.min(VW - w - 4, k.p.x - w / 2))), y = Math.round(k.p.y - 84);
+      if (pxPanel(x, y, w, 30, 'ui/dialog/bubble')) { sprPx('ui/dialog/bubble_tail', Math.round(k.p.x), y + 45, 32); ctx.fillStyle = '#1a1420'; ctx.fillText(shown, x + 10, y + 20); }
+    }
+  } else {
+    const bx = 168, by = VH - 100, bw = 616, bh = 88, por = pxi(`portraits/${k.who}/${k.who}_${k.face}`);
+    ctx.fillStyle = '#1d2b6e'; ctx.fillRect(20, VH - 148, 128, 128); if (por) ctx.drawImage(por, 20, VH - 148, 128, 128);
+    pxPanel(16, VH - 152, 136, 136, 'ui/dialog/portrait_frame');
+    if (pxPanel(bx, by, bw, bh, 'ui/dialog/dialog_box')) {
+      ctx.font = "15px 'Black Han Sans',sans-serif"; const nw = Math.round(ctx.measureText(k.name).width) + 28;
+      pxPanel(bx + 14, by - 22, nw, 30, 'ui/dialog/name_plate'); ctx.fillStyle = '#fff0a0'; ctx.fillText(k.name, bx + 28, by - 2);
+      ctx.font = "19px 'Black Han Sans',sans-serif"; ctx.fillStyle = '#f4f1e8'; ctx.fillText(shown, bx + 26, by + 52);
+      if (shown.length === k.s.length) pxLoop('ui/dialog/next_arrow', 4, bx + bw - 26, by + bh - 18, 32, 6);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 function step(dt) {
-  t += dt; todT += dt;
+  t += dt; todT += dt; stepTalk(dt);
   if (auto && todT > 12) { tod = (tod + 1) % 3; todT = 0; }
   for (const p of people) {
     if (p.emo && (p.emo.t += dt) > 1.8) p.emo = null;
@@ -137,6 +177,7 @@ function draw() {
     const k = p.emo.t < 0.15 ? 0.5 + p.emo.t / 0.3 : 1, s = Math.round(32 * k), bob = Math.round(Math.sin(p.emo.t * 6) * 1.5);
     ctx.drawImage(im, Math.round(p.x - s / 2), Math.round(p.y - 44 - s / 2 + bob), s, s);
   }
+  if (talk) drawTalk();
   ctx.imageSmoothingEnabled = true;
   const name = ['낮', '저녁', '밤'][tod];
   gtext(`${name} · ${['봄', '여름', '가을', '겨울'][SEASON.indexOf(season)]}`, 790, 22, 15, '#fff', 'right');
