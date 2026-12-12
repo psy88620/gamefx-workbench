@@ -162,9 +162,10 @@ function renderAll() { renderNav(); renderList(); renderInsp(); renderPrompt(); 
 let last = performance.now();
 function loop(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0, st = STAGES[scene]; last = now;   // 처음(last 없음)·되감긴 시계에도 음수·NaN이 안 들어가게
-  if (mode === 'as') { requestAnimationFrame(loop); return; }   // 에셋 화면에서는 무대를 쉰다
-  st.step(dt); st.draw(); postFx(dt); tlTick(st.phase ? st.phase() : '');
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop);   /* 먼저 예약: 장면 그리기에서 오류가 나도 무대가 멈추지 않게 */
+  if (mode === 'as') return;   /* 에셋 화면에서는 무대를 쉰다 */
+  try { st.step(dt); st.draw(); postFx(dt); tlTick(st.phase ? st.phase() : ''); }
+  catch (e) { if (ctx.reset) ctx.reset(); if (loop.err !== e.message) console.error((loop.err = e.message), e); }   /* 그리다 끊겨 쌓인 save()·변환을 비움, 같은 오류는 한 번만 알림 */
 }
 
 // ── 버튼 ──

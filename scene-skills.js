@@ -265,10 +265,10 @@ function drawWiz() {
     ctx.globalAlpha = 1;
   }
   if (val2('st_shield') && wiz.sh > 0) {   // 보호막: 금(맞은 횟수만큼)과 맞을 때 번쩍
-    const k = wiz.grow > 0 ? 1 - wiz.grow / 0.3 : 1;
+    const k = wiz.grow > 0 ? Math.max(0, 1 - wiz.grow / 0.3) : 1;
     const R = 58 * k;   // 둥근 막: 옅은 안쪽 + 밝은 테두리 + 위쪽 반사광
     ctx.fillStyle = 'rgba(110,190,255,.16)'; circ(WX, WY, R); ctx.strokeStyle = '#8fd8ff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 5);
-    ctx.beginPath(); ctx.arc(WX, WY, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(WX, WY, R - 7, -2.5, -1.7); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(WX, WY, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(WX, WY, Math.max(0, R - 7), -2.5, -1.7); ctx.stroke(); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
     const CR = [[[-30, -40], [-18, -22], [-24, -6]], [[34, -30], [20, -16], [30, 4], [22, 18]], [[-8, 46], [4, 30], [-6, 18]]];
     CR.slice(0, SH_MAX - wiz.sh).forEach(P => strokePts(P.map(([x, y]) => [WX + x, WY + y]), 2, '#eaffff', 0.9));

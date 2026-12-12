@@ -209,3 +209,7 @@
 - scene-kairen.js: `it()`이 pxOn()이면 SOTD_PX를 돌려줌, 도트 띠는 보간 없이. px.js PX_SCENES에 kairen 추가. 지시문 그림 안내도 그림체에 따라 바뀜. build-artifact.py가 sotd/px도 복사.
 - fxdiff 카이렌 21개 모두 diff(도트). 카이렌 장면은 커밋된 판에서도 _nondet이라 이번 변경 탓 아님.
 - 사용자 소유 그림: game-assets·CC0 ZIP에는 넣지 않음. 에셋 탭 SotD 칸은 아직 일러스트만 보임.
+
+## 2026-12-12 (9): SotD 도트를 에셋 탭에도, 스킬·상태 멈춤 고침
+- 에셋 탭 SwordOfTheDead 칸 목록 위에 [일러스트 | 도트] 단추(sotd-view.js `sotdPx`, `SX()`가 SOTD_PX 항목으로 바꿈). 도트는 보간 없이 정수 배율, 받는 파일 이름 끝에 `_px`. 이펙트·설정 시트는 도트판이 없어 그대로.
+- 버그: 스킬·상태에서 보호막이 깨졌다 다시 생길 때 반사광 반지름(R-7)이 음수 → ctx.arc 오류 → ui.js loop가 requestAnimationFrame 전에 끊겨 무대가 멈춤. scene-skills.js에서 막 크기·반지름을 0 아래로 안 가게, ui.js loop는 다음 프레임을 먼저 예약하고 오류 때 ctx.reset() 후 같은 오류는 한 번만 console.error.

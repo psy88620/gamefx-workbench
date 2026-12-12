@@ -6,7 +6,10 @@ const SOTD_LIST = typeof SOTD === 'undefined' ? [] : SOTD;
 const SOTD_ROLES = ['주인공', '보스', '적', '설정'];
 const SOTD_KIND = { sprite: '동작', vfx: '이펙트', concept: '설정 시트' };
 const SOTD_NOTE = 'SwordOfTheDead(유니티 게임)의 그림입니다. CC0가 아니라 만든 사람 소유이므로 그 게임 밖에서 쓰거나 다시 배포하려면 허락이 필요합니다.';
-let csotd = 0, sotdF = 0;
+let csotd = 0, sotdF = 0, sotdPx = false;
+/* 도트판(sotd-px.js, tools/sotd_px.py): 동작 띠만 있음. 이펙트·설정 시트는 도트를 골라도 일러스트 */
+const SX = x => (sotdPx && x && typeof SOTD_PX !== 'undefined' && SOTD_PX[`${x.who}/${x.name}`]) || x;
+const isSotdPx = x => x.file.startsWith('sotd/px/');
 
 const sotdVisible = () => {
   const q = $('#aq').value.trim().toLowerCase();
@@ -15,13 +18,14 @@ const sotdVisible = () => {
 // 띠의 f번째 칸만 보이는 미리보기(정사각 칸 안에 비율 유지)
 const sotdThumb = (x, f = 0) => {
   const wide = x.w >= x.h, w = wide ? 100 : x.w / x.h * 100, h = wide ? x.h / x.w * 100 : 100;
-  return `<span class="sth"><i style="width:${w}%;height:${h}%;background-image:url('${x.file}');background-size:${x.n * 100}% 100%;background-position:${x.n > 1 ? f / (x.n - 1) * 100 : 0}% 0"></i></span>`;
+  return `<span class="sth${isSotdPx(x) ? ' px' : ''}"><i style="width:${w}%;height:${h}%;background-image:url('${x.file}');background-size:${x.n * 100}% 100%;background-position:${x.n > 1 ? f / (x.n - 1) * 100 : 0}% 0"></i></span>`;
 };
 
 function renderSotdLib() {
   const vis = sotdVisible();
   $('#alt').textContent = 'SwordOfTheDead'; $('#alc').textContent = vis.length + '묶음 · ' + vis.reduce((a, [x]) => a + x.n, 0) + '장';
-  let out = `<p class="sotdn">${SOTD_NOTE}</p>`;
+  let out = `<p class="sotdn">${SOTD_NOTE}</p><div class="tabs sotdsty" role="group" aria-label="그림체">`
+    + [[false, '일러스트'], [true, '도트']].map(([v, n]) => `<button data-sx="${v}" aria-pressed="${sotdPx === v}">${n}</button>`).join('') + '</div>';
   const whos = [...new Set(vis.map(([x]) => x.role + '|' + x.who))].sort((a, b) => SOTD_ROLES.indexOf(a.split('|')[0]) - SOTD_ROLES.indexOf(b.split('|')[0]));
   for (const key of whos) {
     const [role, who] = key.split('|'), mine = vis.filter(([x]) => x.role === role && x.who === who);
@@ -29,7 +33,7 @@ function renderSotdLib() {
     for (const kind of ['sprite', 'vfx', 'concept']) {
       const ks = mine.filter(([x]) => x.kind === kind); if (!ks.length) continue;
       out += `<h4 class="ag2">${SOTD_KIND[kind]} <i>${ks.length}</i></h4><div class="agrid">`
-        + ks.map(([x, i]) => `<button class="ac" data-o="${i}" aria-current="${csotd === i}" title="${esc(x.name)} · ${x.n}프레임 · ${x.w}×${x.h}">${sotdThumb(x, kind === 'vfx' ? Math.min(2, x.n - 1) : 0)}<span>${esc(x.name)}</span></button>`).join('') + '</div>';
+        + ks.map(([x0, i]) => { const x = SX(x0); return `<button class="ac" data-o="${i}" aria-current="${csotd === i}" title="${esc(x.name)} · ${x.n}프레임 · ${x.w}×${x.h}">${sotdThumb(x, kind === 'vfx' ? Math.min(2, x.n - 1) : 0)}<span>${esc(x.name)}</span></button>`; }).join('') + '</div>';
     }
   }
   $('#alist').innerHTML = vis.length ? out : '<p class="none" style="padding:24px 16px">찾는 그림이 없습니다</p>';
@@ -43,7 +47,7 @@ const SOTD_HOW = {
   phaser: "this.load.spritesheet('anim', 'sheet.png', { frameWidth: {w}, frameHeight: {h} });\nthis.anims.create({ key: 'play', frames: this.anims.generateFrameNumbers('anim'), frameRate: 10, repeat: -1 });",
 };
 function renderSotdView() {
-  const x = SOTD_LIST[csotd]; if (!x) return;
+  const x = SX(SOTD_LIST[csotd]); if (!x) return;
   sotdF = Math.min(sotdF, x.n - 1);
   $('#vName').textContent = `${x.whoKo} · ${x.name}`;
   $('#vMeta').textContent = `SwordOfTheDead · ${x.role} · ${SOTD_KIND[x.kind]}` + (x.n > 1 ? ` · ${x.n}프레임 · 칸 ${x.w}×${x.h}` : ` · ${x.w}×${x.h}`);
@@ -60,23 +64,24 @@ function renderSotdView() {
   $('#vDl').innerHTML = (x.n > 1 ? `<button class="b pri" data-od="sheet">시트 PNG</button><button class="b" data-od="frames">프레임 ZIP</button><button class="b" data-od="one">지금 프레임 PNG</button>`
     : `<button class="b pri" data-od="sheet">PNG 받기</button>`) + `<span class="pnote" id="anote"></span>`;
   $('#vPal').innerHTML = ''; $('#vPalN').textContent = '';
-  $('#vTip').textContent = SOTD_NOTE + ' 작업대용으로 프레임을 같은 칸으로 자르고 긴 변 256px 이하로 줄였습니다. 원본 크기는 유니티 프로젝트에 있습니다.';
+  $('#vTip').textContent = SOTD_NOTE + (isSotdPx(x) ? ' 도트판: 32색 팔레트로 줄이고 1px 외곽선을 둘렀습니다(카이렌 장면의 도트 그림체와 같음). 저주받은 기사는 유니티 전투 시트에서 다시 잘랐습니다.'
+    : ' 작업대용으로 프레임을 같은 칸으로 자르고 긴 변 256px 이하로 줄였습니다. 원본 크기는 유니티 프로젝트에 있습니다.');
   $('#vHow').textContent = `[${ENG[engine][0]}]\n` + (x.n > 1 ? (SOTD_HOW[engine] || SOTD_HOW.web).replace(/\{w\}/g, x.w).replace(/\{h\}/g, x.h).replace(/\{n\}/g, x.n) : '설정 시트(참고용 그림)입니다.');
   vt0 = performance.now();
 }
 
 // 지금 보일 프레임 번호(재생 중이면 시간으로)
-const sotdFrame = now => { const x = SOTD_LIST[csotd]; return x.n > 1 && vplay ? Math.floor((now - vt0) / 1000 * vfps) % x.n : sotdF; };
+const sotdFrame = now => { const x = SX(SOTD_LIST[csotd]); return x.n > 1 && vplay ? Math.floor((now - vt0) / 1000 * vfps) % x.n : sotdF; };
 function drawSotd(now) {
-  const x = SOTD_LIST[csotd]; if (!x) return;
+  const x = SX(SOTD_LIST[csotd]); if (!x) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(vcv.clientWidth * dpr), H = Math.round(vcv.clientHeight * dpr);
   if (!W || !H) return; if (vcv.width !== W || vcv.height !== H) { vcv.width = W; vcv.height = H; }
   if (vbg === 'dark') { vx.fillStyle = '#0f0f10'; vx.fillRect(0, 0, W, H); }
   else if (vbg === 'light') { vx.fillStyle = '#c9c9ce'; vx.fillRect(0, 0, W, H); }
   else if (vbg === 'night') { const gr = vx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1640'); gr.addColorStop(1, '#1a1420'); vx.fillStyle = gr; vx.fillRect(0, 0, W, H); }
   else { vx.fillStyle = vx.createPattern(CHECK, 'repeat'); vx.save(); vx.scale(dpr, dpr); vx.fillRect(0, 0, W, H); vx.restore(); }
-  const k = vzoom === 'fit' ? Math.min(W * 0.8 / x.w, H * 0.84 / x.h) : dpr, f = sotdFrame(now), im = imgOf(x.file);
-  if (loaded(im)) { vx.imageSmoothingEnabled = true; vx.drawImage(im, f * x.w, 0, x.w, x.h, Math.round((W - x.w * k) / 2), Math.round((H - x.h * k) / 2), x.w * k, x.h * k); }
+  const px = isSotdPx(x), fit = Math.min(W * 0.8 / x.w, H * 0.84 / x.h), k = vzoom === 'fit' ? (px ? Math.max(1, Math.floor(fit)) : fit) : dpr, f = sotdFrame(now), im = imgOf(x.file);
+  if (loaded(im)) { vx.imageSmoothingEnabled = !px; vx.drawImage(im, f * x.w, 0, x.w, x.h, Math.round((W - x.w * k) / 2), Math.round((H - x.h * k) / 2), x.w * k, x.h * k); }
   $('#vBadge').textContent = `${x.w}×${x.h}` + (x.n > 1 ? ` · ${f + 1}/${x.n}` : '');
   if (now - vlast > 60) { vlast = now; for (const b of $('#vFrames').children) { const on = +b.dataset.f === f; if ((b.getAttribute('aria-current') === 'true') !== on) b.setAttribute('aria-current', on); } }
 }
@@ -88,15 +93,21 @@ async function sotdPng(x, f) {
   c.getContext('2d').drawImage(im, f == null ? 0 : -f * x.w, 0);
   return toPng(c);
 }
-const sotdBase = x => `${x.who}_${x.name.replace(/[^\w가-힣]+/g, '_')}`.replace(/_+$/, '');
+const sotdBase = x => `${x.who}_${x.name.replace(/[^\w가-힣]+/g, '_')}`.replace(/_+$/, '') + (isSotdPx(x) ? '_px' : '');
 const sotdReadme = list => `# SwordOfTheDead 그림\n\n${SOTD_NOTE}\n\n- 시트 PNG는 가로 띠입니다. 칸 크기(프레임 하나)는 아래 목록에 있습니다.\n\n`
   + list.map(x => `- ${sotdBase(x)}.png: ${x.whoKo} ${x.name}, ${x.n}프레임, 칸 ${x.w}×${x.h}`).join('\n') + '\n';
+
+// 그림체 단추(목록 위): 일러스트 ↔ 도트
+$('#alist').addEventListener('click', e => {
+  const b = e.target.closest('[data-sx]'); if (!b || apack !== 'sotd') return;
+  e.stopImmediatePropagation(); sotdPx = b.dataset.sx === 'true'; renderSotdLib(); renderSotdView();
+}, true);
 
 // 받기 버튼: assets.js의 #vDl 처리보다 먼저 잡아서 SotD 칸일 때만 처리
 $('#vDl').addEventListener('click', async e => {
   const b = e.target.closest('[data-od]'); if (!b || apack !== 'sotd') return;
   e.stopImmediatePropagation();
-  const x = SOTD_LIST[csotd], base = sotdBase(x), f = sotdFrame(performance.now());
+  const x = SX(SOTD_LIST[csotd]), base = sotdBase(x), f = sotdFrame(performance.now());
   try {
     if (b.dataset.od === 'sheet') await saveFile(base + '.png', await sotdPng(x, null));
     else if (b.dataset.od === 'one') await saveFile(`${base}_${String(f + 1).padStart(2, '0')}.png`, await sotdPng(x, f));
@@ -112,7 +123,7 @@ $('#vDl').addEventListener('click', async e => {
 async function sotdZip() {
   const b = $('#aZip'), old = b.textContent; b.textContent = 'ZIP 만드는 중…';
   try {
-    const list = sotdVisible().map(([x]) => x), files = [];
+    const list = sotdVisible().map(([x]) => SX(x)), files = [];
     for (const x of list) files.push({ name: `SwordOfTheDead/${x.who}/${sotdBase(x)}.png`, data: await u8(await sotdPng(x, null)) });
     files.push({ name: 'SwordOfTheDead/README.md', data: enc.encode(sotdReadme(list)) });
     await saveFile('SwordOfTheDead.zip', zip(files)); b.textContent = `저장함 (${list.length}묶음)`;
