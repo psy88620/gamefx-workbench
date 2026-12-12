@@ -126,7 +126,8 @@ function renderPrompt() {
   if (!ids.length) { $('#prompt').textContent = '켜 둔 연출이 없습니다'; return; }
   const [name, hint] = ENG[engine];
   let s = `아래 게임 연출을 ${name}로 구현해 줘. 연출마다 켜고 끌 수 있게 하고, 수치는 한곳의 설정값으로 빼 줘.\n${hint}\n`;
-  if (scene === 'kairen') s += '그림은 프레임마다 512px 안팎의 가로 띠 일러스트(유니티 스프라이트, 피벗은 발 아래)야. 캐릭터마다 같은 월드 배율로 맞춰 줘.\n';
+  if (scene === 'kairen') s += pxOn() ? '그림은 캐릭터 키 70px 안팎의 도트 가로 띠(32색 팔레트, 1px 외곽선, 피벗은 발 아래)야. 도트 1px을 화면 2px로, 이미지 보간 없이 그려 줘.\n'
+    : '그림은 프레임마다 512px 안팎의 가로 띠 일러스트(유니티 스프라이트, 피벗은 발 아래)야. 캐릭터마다 같은 월드 배율로 맞춰 줘.\n';
   else if (artStyle === 'pixel') s += '그림은 32×32 도트(투명 PNG, 32색 팔레트)야. 필터는 Point(최근접)로 두고 정수 배율로 키워 줘. 파티클 색도 같은 팔레트에서 골라 줘.\n';
   for (const [g, gk] of GROUPS) {
     const list = ids.filter(id => byId[id].g === g);

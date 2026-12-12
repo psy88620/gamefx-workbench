@@ -25,7 +25,7 @@ var PX_SRC = {
   it_potion: 'icons/basics/health_potion', it_pouch: 'icons/tools/coin_pouch'
 };
 // 도트로 볼 수 있는 장면 (이제 전부)
-var PX_SCENES = ['arena', 'horde', 'puzzle', 'village', 'runner', 'skills', 'mapgen', 'stealth'];
+var PX_SCENES = ['arena', 'horde', 'kairen', 'puzzle', 'village', 'runner', 'skills', 'mapgen', 'stealth'];
 var PX_ONLY = ['skills', 'mapgen', 'stealth'];   // 일러스트판이 없는 장면(그림체를 일러스트로 골라도 도트로 보임)
 // 32색 팔레트(game-assets/palette.hex)
 var PX_PAL = ['1a1420', '3b2d3f', '5a5866', '8a8a96', 'c2c3cc', 'f4f1e8', '4a2c22', '7a4a2e', 'a8703f', 'd4a066', '6e1a25', 'b52a32', 'e8524a', 'e8863a', 'f2c14e', 'fff0a0',

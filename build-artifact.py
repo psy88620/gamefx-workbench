@@ -36,6 +36,8 @@ def main() -> int:
             copy(f"fxlib/{f.name}")
     for f in (ROOT / "sotd").glob("*.webp"):   # SwordOfTheDead 그림(사용자 소유) — 동작마다 띠 한 장
         copy(f"sotd/{f.name}")
+    for f in (ROOT / "sotd/px").glob("*.webp"):   # 그 도트판(tools/sotd_px.py)
+        copy(f"sotd/px/{f.name}")
     copy("px/LICENSE.txt")
     copy("px/palette.hex")
     copy("snd-data.js")

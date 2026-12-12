@@ -18,8 +18,11 @@ function itBuild() {
   if (Object.keys(IT).length || typeof SOTD === 'undefined') return;
   SOTD.forEach(x => { if (x.kind !== 'concept') IT[`${x.who}/${x.kind === 'vfx' ? 'vfx/' : ''}${x.name}`] = x; });
   Object.values(IT).forEach(x => { if (/^(Kairen|SkeletonSwordsman|GraveGhoul|WraithArcher|CursedKnight)$/.test(x.who)) img(x.file); });
+  if (typeof SOTD_PX !== 'undefined') Object.values(SOTD_PX).forEach(x => img(x.file));
 }
-const it = (who, name) => { itBuild(); return IT[`${who}/${name}`]; };
+/* 도트 그림체면 sotd-px.js의 도트 띠(같은 피벗, k만 다름)를 씀 */
+const it = (who, name) => { itBuild(); const k = `${who}/${name}`; return (pxOn() && typeof SOTD_PX !== 'undefined' && SOTD_PX[k]) || IT[k]; };
+const isPx = x => x.file.startsWith('sotd/px/');
 itBuild();
 // 띠 좌표 → 월드: 한 띠 px = S/k 월드 px. 피벗(원본 px) = (pivot.x·sw, (1-pivot.y)·sh)
 const scaleOf = x => U * (VS[x.who] || 1) / (x.ppu || 128);
@@ -37,7 +40,7 @@ function outlineOf(x, im, col) {
 function frame(x, f, wx, wy, face, o = {}) {
   if (!x) return; const im = img(x.file); if (!im) return;
   const S = scaleOf(x), k = x.k || 1, [px, py] = piv(x), d = S / k;
-  ctx.save(); ctx.translate(wx, wy); ctx.scale(face * (o.sx || 1), o.sy || 1); if (o.a != null) ctx.globalAlpha *= o.a;
+  ctx.save(); ctx.translate(wx, wy); ctx.scale(face * (o.sx || 1), o.sy || 1); if (o.a != null) ctx.globalAlpha *= o.a; if (isPx(x)) ctx.imageSmoothingEnabled = false;
   if (o.line) { const c = outlineOf(x, im, o.line), r = c._r; ctx.drawImage(c, f * c._cw, 0, c._cw, c.height, -px * S - r * d, -py * S - r * d, c._cw * d, c.height * d); }
   ctx.drawImage(o.white ? whiteOf(im) : im, f * x.w, 0, x.w, x.h, -px * S, -py * S, x.w * d, x.h * d);
   ctx.restore();
@@ -342,7 +345,7 @@ function draw() {
   ctx.translate(VW / 2, GY); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -GY);
   ground();
   corpses.forEach(c => frame(c.it, c.it ? c.it.n - 1 : 0, c.x, GY, c.face, { a: val('perm') ? 0.75 : Math.max(0, Math.min(1, (0.9 - c.t) / 0.5)) }));
-  debris.forEach(p => { const im = img(p.x.file); if (!im) return; ctx.save(); ctx.translate(p.wx, p.wy); ctx.rotate(p.rot); ctx.scale(p.face, 1); ctx.globalAlpha = val('perm') ? (p.rest ? 0.8 : 1) : Math.max(0, Math.min(1, (1.4 - p.t) / 0.4));
+  debris.forEach(p => { const im = img(p.x.file); if (!im) return; ctx.save(); if (isPx(p.x)) ctx.imageSmoothingEnabled = false; ctx.translate(p.wx, p.wy); ctx.rotate(p.rot); ctx.scale(p.face, 1); ctx.globalAlpha = val('perm') ? (p.rest ? 0.8 : 1) : Math.max(0, Math.min(1, (1.4 - p.t) / 0.4));
     ctx.drawImage(im, p.f * p.x.w + p.sx, p.sy, p.sw, p.sh, -p.sw * p.d / 2, -p.sh * p.d / 2, p.sw * p.d + 0.5, p.sh * p.d + 0.5); ctx.restore(); });
   ctx.fillStyle = 'rgba(0,0,0,.35)'; [K, ...foes].forEach(o => { ctx.beginPath(); ctx.ellipse(o.x, GY + 2, o === K ? 26 : o.T.r + 8, 5, 0, 0, 7); ctx.fill(); });
   foes.forEach(e => { if (e.st !== 'die' || e.at < 1) drawFoe(e); });

@@ -200,3 +200,12 @@
 - 오른쪽 목록 기본 보기 '이 장면'(SCENE_OF가 지금 장면이거나 'all'). 장면을 바꾸면 목록도 바뀜.
 - fxdiff: 훈련장 보상 12개(1500프레임, 상자 켬)·맵 생성 prefabroom·달리기 33개 모두 diff. 달리기 도트는 첫 판만 _nondet(그림 늦게 실림).
 - SotD 도트 시험판: 스크래치패드 `sotd_px_sample.py`(game-assets/tools/process.py의 apply_palette, 32색 CIELAB, 칸마다 최빈색, 1px 외곽선). 저장소엔 넣지 않음(사용자 소유). 결과와 결정은 사용자에게 물어봄.
+
+## 2026-12-12 (8): 카이렌 장면 도트 그림체
+사용자: 시험판(카이렌·적 4종)을 보고 저주받은 기사는 "B로 하고 파란색 부분은 그대로 놔두고 진행".
+- `python tools/sotd_px.py`(sotd.py 다음에) → `sotd/px/*.webp` 38개 + `sotd-px.js`(`SOTD_PX['who/name']` = sotd.js 항목에 file·w·h·k만 바꿈). 도트 1px = 월드 2px, 32색 팔레트(game-assets/palette.hex), 칸마다 최빈색, 1px 외곽선.
+- 띠에 구워진 프레임 이름표(R01…)·바닥 그림자(채도 0 중간 회색, 반투명 회색)는 clean()이 지움. 칼 궤적·피·파란 불꽃 같은 원본 이펙트는 그대로.
+- 저주받은 기사: 유니티 낱장 그림은 발목 아래가 y≈425에서 잘려 있음(원본 문제) → 전투 시트 `Sheets/CursedKnight_CombatSpriteSheet_v002.png`에서 다시 자르고 회색 바탕을 지우고 망토 끝의 회색 섞인 색을 바깥부터 6겹 벗김(B안). 크기는 일러스트판 키와 같게(CK_FEET 1.0). 일러스트판은 여전히 발이 잘린 낱장.
+- scene-kairen.js: `it()`이 pxOn()이면 SOTD_PX를 돌려줌, 도트 띠는 보간 없이. px.js PX_SCENES에 kairen 추가. 지시문 그림 안내도 그림체에 따라 바뀜. build-artifact.py가 sotd/px도 복사.
+- fxdiff 카이렌 21개 모두 diff(도트). 카이렌 장면은 커밋된 판에서도 _nondet이라 이번 변경 탓 아님.
+- 사용자 소유 그림: game-assets·CC0 ZIP에는 넣지 않음. 에셋 탭 SotD 칸은 아직 일러스트만 보임.
